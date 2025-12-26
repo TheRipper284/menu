@@ -1,0 +1,79 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Reporte de Ventas - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Corte de Caja / Reportes</h1>
+<div class="admin-nav" style="border-bottom:none; margin-bottom: 10px;">
+    <a href="{{ url_for('admin.dashboard') }}">Volver al Dashboard</a>
+</div>
+
+<div class="filter-bar">
+    <form action="{{ url_for('admin.reportes') }}" method="GET"
+        style="margin:0; display:flex; align-items:center; gap:10px;">
+        <label style="margin:0;">Filtrar por Fecha:</label>
+        <input type="date" name="fecha" value="{{ fecha }}">
+        <button type="submit" class="admin-btn-action admin-btn-accept" style="margin:0;">Ver Reporte</button>
+    </form>
+</div>
+
+<div class="card-container">
+    <div class="card">
+        <h3>Venta Total</h3>
+        <div class="value" style="color: var(--color-accent-yellow);">${{ total_venta }}</div>
+    </div>
+    <div class="card">
+        <h3>Efectivo (Caja)</h3>
+        <div class="value">${{ total_efectivo }}</div>
+    </div>
+    <div class="card">
+        <h3>Tarjeta / Otros</h3>
+        <div class="value">${{ total_tarjeta }}</div>
+    </div>
+    <div class="card">
+        <h3>Pedidos Pagados</h3>
+        <div class="value">{{ pedidos | length }}</div>
+    </div>
+</div>
+
+<h2>Detalle de Pedidos</h2>
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Hora Pago</th>
+            <th>Cliente</th>
+            <th>Método</th>
+            <th>Total</th>
+            <th>Acción</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in pedidos %}
+        <tr>
+            <td>{{ p.id }}</td>
+            <td>{{ p.fecha_pago.strftime('%H:%M') if p.fecha_pago else '-' }}</td>
+            <td>{{ p.cliente_nombre }}</td>
+            <td>{{ p.metodo_pago }}</td>
+            <td>${{ p.total }}</td>
+            <td>
+                <a href="{{ url_for('admin.delete_pedido', pedido_id=p.id) }}"
+                    onclick="return confirm('¿Eliminar pedido del corte? Se borrará permanentemente.');">
+                    <button class="button-delete" style="display: inline-flex; width: 30px; height: 30px;">
+                        <svg class="svgIcon" viewBox="0 0 448 512" style="width: 10px;">
+                            <path
+                                d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z">
+                            </path>
+                        </svg>
+                    </button>
+                </a>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="6" style="text-align: center;">No hay ventas registradas para esta fecha.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Promociones 2x1 - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Gestionar Promociones 2x1</h1>
+<p style="color: var(--text-secondary); margin-bottom: 20px;">
+    Configure promociones 2x1 para pizzas Chica, Mediana y Grande. Los clientes verán esta opción al seleccionar estos tamaños.
+</p>
+
+<table class="admin-table">
+    <thead>
+        <tr>
+            <th>Tamaño</th>
+            <th>Precio Promoción 2x1</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tamano in tamanos %}
+        {% set promocion = promociones_map.get(tamano.id) %}
+        <tr>
+            <form action="{{ url_for('admin.update_promocion_2x1') }}" method="POST">
+                <input type="hidden" name="tamano_id" value="{{ tamano.id }}">
+                <td>
+                    <strong style="color: var(--text-primary);">{{ tamano.nombre }}</strong> - {{ tamano.descripcion }}
+                </td>
+                <td>
+                    <input type="number" step="0.5" name="precio" 
+                           value="{{ promocion.precio if promocion else '' }}" 
+                           placeholder="Precio 2x1" 
+                           class="admin-input-small" 
+                           style="width: 120px;">
+                    <small style="color: var(--text-tertiary); display: block; margin-top: 5px;">
+                        Dejar vacío para desactivar
+                    </small>
+                </td>
+                <td>
+                    <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+                        <input type="checkbox" name="activa" {% if promocion and promocion.activa %}checked{% endif %}>
+                        <span>Activa</span>
+                    </label>
+                </td>
+                <td>
+                    <button type="submit" class="admin-btn-success">Guardar</button>
+                </td>
+            </form>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div style="margin-top: 30px; padding: 20px; background: rgba(255, 152, 0, 0.1); border-left: 4px solid #ff9800; border-radius: 4px;">
+    <strong style="color: #ffab91;">ℹ️ Nota:</strong>
+    <p style="color: var(--text-secondary); margin: 10px 0 0 0;">
+        Las promociones 2x1 permiten al cliente comprar 2 pizzas del mismo tamaño por el precio configurado.
+        Los clientes verán esta opción cuando seleccionen los tamaños Chica, Mediana o Grande.
+    </p>
+</div>
+{% endblock %}
+

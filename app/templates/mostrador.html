@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Estado de Pedidos - Henrie's Pizza{% endblock %}
+
+{% block container_style %}max-width: 98%; width: 98%; background: transparent; box-shadow: none; padding: 10px;
+border:none;{% endblock %}
+
+{% block content %}
+<!-- Custom 2-column layout overriding the centered single container feel -->
+<div class="counter-container">
+    <!-- Cooking Column -->
+    <div class="counter-column" style="border-color: var(--color-accent-yellow);">
+        <div class="counter-title" style="color: var(--color-accent-yellow); font-size: 1.8em;">🔥 En Horno / Preparando</div>
+
+        {% for p in en_proceso %}
+        <div class="counter-card preparing" style="padding: 20px; margin-bottom: 15px;">
+            <div style="font-size: 1.5em; font-weight: bold; color: var(--color-accent-yellow); margin-bottom: 10px; text-align: center;">
+                {{ p.cliente_nombre }}
+            </div>
+            <div style="font-size: 0.9em; color: var(--text-primary); text-align: center; margin-top: 10px;">
+                Pedido #{{ p.id }} • {{ p.fecha_creacion.strftime('%H:%M') }}
+            </div>
+        </div>
+        {% else %}
+        <p style="text-align:center; color: var(--color-accent-yellow); font-size: 1.5em; margin-top: 50px;">Sin pedidos pendientes</p>
+        {% endfor %}
+    </div>
+
+    <!-- Ready Column -->
+    <div class="counter-column" style="border-color: var(--status-success);">
+        <div class="counter-title" style="color: var(--color-accent-yellow); font-size: 1.8em;">✅ ¡Listo para Recoger!</div>
+
+        {% for p in servidos %}
+        <div class="counter-card ready" style="padding: 20px; margin-bottom: 15px;">
+            <div style="font-size: 1.5em; font-weight: bold; color: var(--color-accent-yellow); margin-bottom: 10px; text-align: center;">
+                {{ p.cliente_nombre }}
+            </div>
+            <div style="font-size: 0.9em; color: var(--text-primary); text-align: center; margin-top: 10px;">
+                Pedido #{{ p.id }} • {{ p.fecha_creacion.strftime('%H:%M') }}
+            </div>
+        </div>
+        {% else %}
+        <p style="text-align:center; color: var(--color-accent-yellow); font-size: 1.5em; margin-top: 50px;">Esperando nuevas entregas...
+        </p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+    var socket = io();
+    socket.on('data_update', function () {
+        location.reload();
+    });
+</script>
+{% endblock %}

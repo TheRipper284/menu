@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Arma tu Pizza - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<div class="pizza-builder-container">
+    <h1>Arma tu Pizza</h1>
+
+    <div class="search-container">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="productSearch" class="search-input" placeholder="Buscar especialidad..."
+            onkeyup="filterProducts()">
+    </div>
+
+    <form action="{{ url_for('cliente.save_specialty') }}" method="POST" id="specialtyForm">
+
+        <!-- SECTION 1: MAIN SPECIALTY -->
+        <fieldset class="builder-section">
+            <legend>Elige tu Especialidad</legend>
+            <div class="specialty-grid" id="productGrid">
+                {% for prod in especialidades %}
+                <label class="specialty-card" id="card-{{prod.id}}" data-name="{{ prod.nombre|lower }}"
+                    data-desc="{{ prod.descripcion|lower if prod.descripcion else '' }}">
+                    <input type="radio" name="producto_id" value="{{ prod.id }}" required onchange="selectCard(this)">
+                    <div class="check-overlay">✓</div>
+                    {% if prod.imagen_url %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ prod.imagen_url) }}" alt="{{ prod.nombre }}"
+                        class="card-image">
+                    {% else %}
+                    <img src="https://picsum.photos/seed/{{ prod.id }}/400/300?grayscale" alt="{{ prod.nombre }}"
+                        class="card-image">
+                    {% endif %}
+                    <div class="card-content">
+                        <h4 class="card-title">{{ prod.nombre }}</h4>
+                        <p class="card-desc">{{ prod.descripcion }}</p>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <!-- SECTION 2: EXTRAS -->
+        <fieldset class="builder-section">
+            <legend>Extras y Notas</legend>
+
+            <div class="extra-option-row">
+                <label class="checkbox-container">
+                    <input type="checkbox" name="orilla_rellena">
+                    <span class="checkmark"></span>
+                    <span class="option-label">Orilla de Queso</span>
+                    <span class="option-price">+${{ orilla_price }}</span>
+                </label>
+            </div>
+
+            <div class="form-group" style="margin-top: 15px;">
+                <label for="notas">Notas de cocina:</label>
+                <textarea name="notas" id="notas" rows="2" class="form-control"
+                    placeholder="Ej. Sin cebolla, bien cocida..."></textarea>
+            </div>
+        </fieldset>
+
+        <div class="action-bar">
+            <button type="submit" class="btn-primary-large">Siguiente: Complementos</button>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* Add some specific styles for the builder here or in CSS file */
+    .builder-section {
+        border: 2px solid var(--color-accent-yellow);
+        border-radius: 12px;
+        padding: 15px;
+        margin-bottom: 20px;
+        background: rgba(211, 47, 47, 0.1);
+    }
+
+    .builder-section legend {
+        font-weight: bold;
+        color: var(--color-accent-yellow);
+        padding: 0 10px;
+        font-size: 1.2rem;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .extra-option-row {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        background: rgba(255, 193, 7, 0.1);
+        border: 1px solid var(--color-accent-yellow);
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+
+    .option-label {
+        font-weight: bold;
+        margin-left: 10px;
+        font-size: 1.1rem;
+        color: var(--color-accent-yellow);
+    }
+
+    .option-price {
+        margin-left: auto;
+        color: var(--color-accent-yellow);
+        font-weight: bold;
+    }
+
+    /* Bigger Checkbox */
+    .checkbox-container {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        cursor: pointer;
+    }
+
+    .checkbox-container input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--color-accent-yellow);
+    }
+
+    .btn-primary-large {
+        width: 100%;
+        padding: 15px;
+        font-size: 1.2rem;
+        background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+        color: var(--color-white);
+        border: 3px solid var(--color-accent-yellow);
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 0 6px 0 var(--color-primary-dark),
+            0 12px 10px rgba(0, 0, 0, 0.4),
+            0 0 15px rgba(211, 47, 47, 0.6);
+        transition: all 0.3s ease;
+    }
+    
+    .btn-primary-large:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 0 var(--color-primary-dark),
+            0 15px 20px rgba(211, 47, 47, 0.4),
+            0 0 20px rgba(211, 47, 47, 0.8);
+        filter: brightness(1.1);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function selectCard(radio) {
+        const groupName = radio.name;
+        const radios = document.querySelectorAll(`input[name="${groupName}"]`);
+
+        radios.forEach(r => {
+            if (r.parentElement.classList.contains('specialty-card')) {
+                r.parentElement.classList.remove('selected');
+            }
+        });
+
+        if (radio.checked) {
+            radio.parentElement.classList.add('selected');
+        }
+    }
+
+    function filterProducts() {
+        const searchTerm = document.getElementById('productSearch').value.toLowerCase();
+        const cards = document.querySelectorAll('.specialty-card');
+
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name') || '';
+            const desc = card.getAttribute('data-desc') || '';
+            const matches = name.includes(searchTerm) || desc.includes(searchTerm);
+            card.style.display = matches ? 'block' : 'none';
+        });
+    }
+</script>
+{% endblock %}

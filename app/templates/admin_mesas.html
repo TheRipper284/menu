@@ -1,0 +1,55 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Admin - Mesas{% endblock %}
+
+{% block content %}
+<h1>Administrar Mesas</h1>
+
+<div class="admin-nav" style="border-bottom:none; margin-bottom: 10px;">
+    <a href="{{ url_for('admin.dashboard') }}">Volver al Dashboard</a>
+</div>
+
+<div
+    style="margin: 20px auto; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; max-width: 400px; border: 1px solid #5d4037;">
+    <h3>Agregar Mesa</h3>
+    <form action="{{ url_for('admin.add_mesa') }}" method="POST"
+        style="display: flex; gap: 10px; justify-content: center; align-items: center; margin: 0;">
+        <input type="text" name="numero" required placeholder="Ej: 1, 2, 5B..." style="margin: 0; width: 150px;">
+        <button type="submit" class="admin-btn-action admin-btn-accept"
+            style="margin: 0; cursor: pointer;">Agregar</button>
+    </form>
+</div>
+
+<h2>Estado de Mesas</h2>
+<div>
+    {% for item in mesas %}
+    {% set m = item.mesa %}
+    {% set occupied = item.is_occupied %}
+    <div class="table-card {{ 'occupied' if occupied else 'free' }}">
+        <h2>Mesa {{ m.numero }}</h2>
+        {% set status_class = 'status-occupied' if occupied else 'status-available' %}
+        {% set status_text = 'OCUPADA' if occupied else 'DISPONIBLE' %}
+        <p style="color: white;">Estado: <strong class="{{ status_class }}">{{ status_text }}</strong>
+        </p>
+
+        <div style="display: flex; justify-content: center; gap: 10px; align-items: center; margin-top: 15px;">
+            <a href="{{ url_for('admin.generate_qr', mesa_id=m.id) }}" target="_blank">
+                <button class="admin-btn-action"
+                    style="background: #0288d1; color: white; border: none; padding: 8px; cursor: pointer;">Ver
+                    QR</button>
+            </a>
+            <a href="{{ url_for('admin.delete_mesa', mesa_id=m.id) }}"
+                onclick="return confirm('¿Eliminar esta mesa?');">
+                <button class="button-delete" style="width: 35px; height: 35px;">
+                    <svg class="svgIcon" viewBox="0 0 448 512" style="width: 10px;">
+                        <path
+                            d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z">
+                        </path>
+                    </svg>
+                </button>
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

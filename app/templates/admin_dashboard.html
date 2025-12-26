@@ -1,0 +1,333 @@
+{% extends 'admin_base.html' %}
+{% block title %}Admin Dashboard - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<div style="width: 100%; text-align: center; margin-bottom: 30px;">
+    <h1 style="margin-bottom: 10px; color: var(--color-accent-yellow); font-size: 2.5em;">Panel de Control</h1>
+    <p style="color: var(--text-secondary); font-size: 1.1em;">Gestión de Pedidos y Cuentas</p>
+</div>
+
+<!-- Quick Links -->
+<div class="quick-links-container" style="width: 100%;">
+    <a href="{{ url_for('admin.list_productos') }}" class="quick-link-btn">
+        <span>🍕</span> Gestionar Menú
+    </a>
+    <a href="{{ url_for('admin.list_mesas') }}" class="quick-link-btn">
+        <span>🪑</span> Mesas
+    </a>
+    <a href="{{ url_for('cocina.dashboard') }}" target="_blank" class="quick-link-btn highlight">
+        <span>🔥</span> Abrir Cocina
+    </a>
+    <a href="{{ url_for('admin.mostrador') }}" target="_blank" class="quick-link-btn highlight">
+        <span>📺</span> Abrir Mostrador
+    </a>
+</div>
+
+<!-- PENDIENTES -->
+<div style="width: 100%; text-align: center; margin-top: 48px; margin-bottom: 30px;">
+    <h2
+        style="border-bottom: 2px solid var(--color-primary); display: inline-block; padding-bottom: 5px; color: var(--color-accent-yellow);">
+        Pedidos Pendientes
+        <span class="status-badge status-pending" style="margin-left: 8px;">{{ pendientes|length }}</span>
+    </h2>
+</div>
+
+<div class="admin-dashboard-grid" style="width: 100%;">
+    {% for p in pendientes %}
+    <div class="admin-order-card" style="border-color: var(--color-primary);">
+        <div class="admin-card-header">
+            <strong style="font-size: 1.2em;">#{{ p.id }}</strong>
+            <span
+                style="font-size: 0.9em; color: var(--color-accent-yellow);">{{ p.fecha_creacion.strftime('%H:%M') }}</span>
+        </div>
+        <div class="admin-card-body">
+            <h3
+                style="margin:0 0 15px 0; color: var(--color-accent-yellow); font-size: 1.3em; border-bottom: 2px solid var(--color-accent-yellow); padding-bottom: 8px;">
+                {{ p.cliente_nombre }}</h3>
+            <div style="font-size: 0.95em; color: var(--text-primary);">
+                {% if pendientes_grouped and pendientes_grouped.get(p.id) %}
+                {% for key, item in pendientes_grouped[p.id].items() %}
+                {% set det = item.detalle %}
+                {% set qty = item.cantidad %}
+                <div
+                    style="margin-bottom: 12px; padding: 12px; background: rgba(211, 47, 47, 0.2); border-radius: 8px; border-left: 4px solid var(--color-accent-yellow);">
+                    <div
+                        style="font-weight: bold; font-size: 1.1em; color: var(--color-accent-yellow); margin-bottom: 5px;">
+                        {{ qty }}x {{ det.producto_precio.producto.nombre }}
+                        {% if det.producto_precio.tamano %}
+                        <span
+                            style="color: var(--text-primary); font-size: 0.9em;">({{ det.producto_precio.tamano.nombre }})</span>
+                        {% endif %}
+                    </div>
+                    {% if det.opcion_sabor %}
+                    <div
+                        style="font-size: 0.9em; color: var(--color-accent-yellow); padding-left: 8px; margin-top: 4px;">
+                        🍯 {{ det.opcion_sabor }}
+                    </div>
+                    {% endif %}
+                    {% if det.ingredientes_extra %}
+                    <div
+                        style="font-size: 0.9em; color: var(--color-accent-yellow-light); padding-left: 8px; margin-top: 4px;">
+                        🧀 Ingredientes: {{ det.ingredientes_extra }}
+                    </div>
+                    {% endif %}
+                    {% if det.orilla_rellena %}
+                    <div
+                        style="font-size: 0.9em; color: var(--color-accent-yellow-light); padding-left: 8px; margin-top: 4px; font-weight: bold;">
+                        ⭐ Con Orilla de Queso
+                    </div>
+                    {% endif %}
+                    {% if det.notas %}
+                    <div
+                        style="font-size: 0.85em; color: var(--color-primary-light); padding-left: 8px; margin-top: 4px; font-style: italic; background: rgba(255, 193, 7, 0.1); padding: 5px; border-radius: 4px;">
+                        📝 Nota: {{ det.notas }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                {% for d in p.detalles %}
+                <div style="margin-bottom: 8px; padding: 8px; background: rgba(211, 47, 47, 0.2); border-radius: 6px;">
+                    <div style="font-weight: bold;">{{ d.cantidad }}x {{ d.producto_precio.producto.nombre }}</div>
+                    {% if d.notas %}
+                    <div
+                        style="font-size: 0.85em; color: var(--color-primary-light); padding-left: 10px; font-style: italic;">
+                        Nota: {{ d.notas }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+            <div
+                style="margin-top: 15px; font-size: 1.3em; font-weight: bold; color: var(--color-accent-yellow); text-align: center; padding-top: 15px; border-top: 2px solid var(--color-accent-yellow);">
+                Total: ${{ "%.2f"|format(p.total_calculado) }}
+            </div>
+        </div>
+        <div class="admin-card-actions">
+            <a href="{{ url_for('admin.aceptar_pedido', pedido_id=p.id) }}" class="admin-btn-action admin-btn-accept">
+                ✅ Aceptar
+            </a>
+            <a href="{{ url_for('admin.delete_pedido', pedido_id=p.id) }}"
+                onclick="return confirm('¿Rechazar y eliminar?');" class="admin-btn-action admin-btn-reject">
+                ❌ Rechazar
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div style="width:100%; text-align: center; color: var(--color-accent-yellow); padding: 32px;">
+        No hay pedidos pendientes.
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ACTIVOS -->
+<div style="width: 100%; text-align: center; margin-top: 48px; margin-bottom: 30px;">
+    <h2
+        style="border-bottom: 2px solid var(--status-success); display: inline-block; padding-bottom: 5px; color: var(--color-accent-yellow);">
+        Cuentas Abiertas
+        <span class="status-badge status-ready" style="margin-left: 8px;">{{ activos|length }}</span>
+    </h2>
+</div>
+
+<div class="admin-dashboard-grid" style="width: 100%;">
+    {% for p in activos %}
+    <div class="admin-order-card" style="border-color: var(--status-success);">
+        <div class="admin-card-header">
+            <strong style="font-size: 1.2em;">#{{ p.id }}</strong>
+            <span class="status-badge status-ready">{{ p.estado }}</span>
+        </div>
+        <div class="admin-card-body">
+            <h3
+                style="margin:0 0 15px 0; color: var(--color-accent-yellow); font-size: 1.3em; border-bottom: 2px solid var(--color-accent-yellow); padding-bottom: 8px;">
+                {{ p.cliente_nombre }}</h3>
+            <div style="font-size: 0.95em; color: var(--text-primary); margin-bottom: 15px;">
+                {% if activos_grouped and activos_grouped.get(p.id) %}
+                {% for key, item in activos_grouped[p.id].items() %}
+                {% set det = item.detalle %}
+                {% set qty = item.cantidad %}
+                <div
+                    style="margin-bottom: 12px; padding: 12px; background: rgba(211, 47, 47, 0.2); border-radius: 8px; border-left: 4px solid var(--color-accent-yellow);">
+                    <div
+                        style="font-weight: bold; font-size: 1.1em; color: var(--color-accent-yellow); margin-bottom: 5px;">
+                        {{ qty }}x {{ det.producto_precio.producto.nombre }}
+                        {% if det.producto_precio.tamano %}
+                        <span
+                            style="color: var(--text-primary); font-size: 0.9em;">({{ det.producto_precio.tamano.nombre }})</span>
+                        {% endif %}
+                    </div>
+                    {% if det.opcion_sabor %}
+                    <div
+                        style="font-size: 0.9em; color: var(--color-accent-yellow); padding-left: 8px; margin-top: 4px;">
+                        🍯 {{ det.opcion_sabor }}
+                    </div>
+                    {% endif %}
+                    {% if det.ingredientes_extra %}
+                    <div
+                        style="font-size: 0.9em; color: var(--color-accent-yellow-light); padding-left: 8px; margin-top: 4px;">
+                        🧀 Ingredientes: {{ det.ingredientes_extra }}
+                    </div>
+                    {% endif %}
+                    {% if det.orilla_rellena %}
+                    <div
+                        style="font-size: 0.9em; color: var(--color-accent-yellow-light); padding-left: 8px; margin-top: 4px; font-weight: bold;">
+                        ⭐ Con Orilla de Queso
+                    </div>
+                    {% endif %}
+                    {% if det.notas %}
+                    <div
+                        style="font-size: 0.85em; color: var(--color-primary-light); padding-left: 8px; margin-top: 4px; font-style: italic; background: rgba(255, 193, 7, 0.1); padding: 5px; border-radius: 4px;">
+                        📝 Nota: {{ det.notas }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                {% for d in p.detalles %}
+                <div style="margin-bottom: 8px; padding: 8px; background: rgba(211, 47, 47, 0.2); border-radius: 6px;">
+                    <div style="font-weight: bold;">{{ d.cantidad }}x {{ d.producto_precio.producto.nombre }}</div>
+                    {% if d.notas %}
+                    <div
+                        style="font-size: 0.85em; color: var(--color-primary-light); padding-left: 10px; font-style: italic;">
+                        Nota: {{ d.notas }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+            <div
+                style="font-size: 1.4em; font-weight: bold; color: var(--color-accent-yellow); margin-bottom: 10px; text-align: center; padding-top: 15px; border-top: 2px solid var(--color-accent-yellow);">
+                {% if p.descuento_porcentaje > 0 or p.descuento_monto > 0 %}
+                <div
+                    style="font-size: 0.7em; color: var(--text-secondary); text-decoration: line-through; margin-bottom: 5px;">
+                    ${{ "%.2f"|format(p.subtotal_antes_descuento) }}
+                </div>
+                <div style="color: var(--status-success);">
+                    ${{ "%.2f"|format(p.total_calculado) }}
+                    {% if p.descuento_porcentaje > 0 %}
+                    <span
+                        style="font-size: 0.6em; color: var(--text-secondary);">(-{{ p.descuento_porcentaje }}%)</span>
+                    {% elif p.descuento_monto > 0 %}
+                    <span
+                        style="font-size: 0.6em; color: var(--text-secondary);">(-${{ "%.2f"|format(p.descuento_monto) }})</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                ${{ "%.2f"|format(p.total_calculado) }}
+                {% endif %}
+            </div>
+
+            <!-- Descuento Form -->
+            <div style="margin-bottom: 10px; padding: 10px; background: rgba(255, 193, 7, 0.1); border-radius: 8px;">
+                <form action="{{ url_for('admin.aplicar_descuento', pedido_id=p.id) }}" method="POST"
+                    style="display: flex; gap: 5px; align-items: center;">
+                    <select name="tipo_descuento" class="admin-select-small" style="flex: 1; font-size: 0.85em;">
+                        <option value="">Sin descuento</option>
+                        <option value="porcentaje">% Descuento</option>
+                        <option value="monto">$ Descuento</option>
+                    </select>
+                    <input type="number" name="valor" step="0.01" min="0" placeholder="Valor" class="admin-select-small"
+                        style="flex: 1; font-size: 0.85em; padding: 5px;">
+                    <button type="submit" class="admin-btn-action" style="padding: 5px 10px; font-size: 0.85em;">
+                        💰
+                    </button>
+                </form>
+            </div>
+
+            <!-- Simple Payment Form -->
+            <form action="{{ url_for('admin.cobrar_pedido', pedido_id=p.id) }}" method="POST"
+                style="margin-bottom: 10px;">
+                <select name="metodo_pago" required class="admin-select-small" style="width: 100%; margin-bottom: 8px;">
+                    <option value="" disabled selected>Método de Pago...</option>
+                    <option value="EFECTIVO">Efectivo ($)</option>
+                    <option value="TARJETA">Tarjeta (💳)</option>
+                </select>
+                <button type="submit" class="admin-btn-action admin-btn-charge" style="width:100%;">
+                    💰 Cobrar
+                </button>
+            </form>
+        </div>
+        <div class="admin-card-actions">
+            <button onclick="mostrarDividirCuenta({{ p.id }})" class="admin-btn-action"
+                style="background: rgba(255, 193, 7, 0.3); border: 2px solid var(--color-accent-yellow);">
+                ✂️ Dividir
+            </button>
+            <a href="{{ url_for('admin.print_ticket', pedido_id=p.id) }}" target="_blank"
+                class="admin-btn-action admin-btn-print">
+                🖨️ Ticket
+            </a>
+            <a href="{{ url_for('admin.delete_pedido', pedido_id=p.id) }}"
+                onclick="return confirm('¿Cancelar pedido?');" class="admin-btn-action admin-btn-reject">
+                ❌ Cancelar
+            </a>
+        </div>
+
+        <!-- Modal para dividir cuenta -->
+        <div id="modal-dividir-{{ p.id }}" class="modal-backdrop"
+            style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
+            <div
+                style="background: var(--bg-dark); border: 3px solid var(--color-accent-yellow); border-radius: 15px; padding: 30px; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                <h3 style="color: var(--color-accent-yellow); margin-bottom: 20px;">Dividir Cuenta - Pedido #{{ p.id }}
+                </h3>
+                <form action="{{ url_for('admin.dividir_cuenta', pedido_id=p.id) }}" method="POST">
+                    <div style="margin-bottom: 20px;">
+                        <p style="color: var(--text-primary); margin-bottom: 15px;">Selecciona los items para la nueva
+                            cuenta:</p>
+                        {% for d in p.detalles %}
+                        <label
+                            style="display: flex; align-items: center; padding: 10px; background: rgba(211, 47, 47, 0.2); border-radius: 8px; margin-bottom: 8px; cursor: pointer;">
+                            <input type="checkbox" name="detalles_ids" value="{{ d.id }}"
+                                style="margin-right: 10px; width: 20px; height: 20px;">
+                            <div style="flex: 1;">
+                                <strong style="color: var(--color-accent-yellow);">{{ d.cantidad }}x
+                                    {{ d.producto_precio.producto.nombre }}</strong>
+                                <div style="color: var(--text-primary); font-size: 0.9em;">
+                                    ${{ "%.2f"|format(d.subtotal * d.cantidad) }}</div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button type="button" onclick="cerrarDividirCuenta({{ p.id }})"
+                            class="admin-btn-action admin-btn-reject">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="admin-btn-action admin-btn-accept">
+                            Dividir Cuenta
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div style="width:100%; text-align: center; color: var(--color-accent-yellow); padding: 32px;">
+        No hay cuentas activas.
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    function mostrarDividirCuenta(pedidoId) {
+        const modal = document.getElementById('modal-dividir-' + pedidoId);
+        if (modal) {
+            modal.style.display = 'flex';
+        }
+    }
+
+    function cerrarDividirCuenta(pedidoId) {
+        const modal = document.getElementById('modal-dividir-' + pedidoId);
+        if (modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    // Cerrar modal al hacer click fuera
+    document.addEventListener('click', function (event) {
+        if (event.target.classList.contains('modal-backdrop')) {
+            event.target.style.display = 'none';
+        }
+    });
+</script>
+{% endblock %}

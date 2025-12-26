@@ -1,0 +1,76 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Admin - Productos{% endblock %}
+
+{% block content %}
+<h1>Administrar Menú</h1>
+
+<div class="admin-nav" style="border-bottom:none; margin-bottom: 10px; padding-bottom: 0;">
+    <!-- Overriding or adding to base nav if needed, but base nav has standard links. 
+             If we want "Create New" as a button here: -->
+    <a href="{{ url_for('admin.create_producto_dynamic') }}">+ Crear Nuevo Producto</a>
+</div>
+
+<hr style="border-color: #5d4037; opacity: 0.5;">
+
+<h2>Lista de Productos y Precios</h2>
+<table class="admin-table">
+    <tr>
+        <th>Producto</th>
+        <th>Categoría</th>
+        <th>Precios Actuales</th>
+        <th>Agregar Precio</th>
+        <th>Acciones</th>
+    </tr>
+    {% for p in productos %}
+    <tr>
+        <td><strong
+                style="color: var(--color-accent-yellow); font-size: 1.1em;">{{ p.nombre }}</strong><br><small>{{ p.descripcion }}</small>
+        </td>
+        <td>{{ p.categoria.nombre }}</td>
+        <td>
+            <ul class="admin-price-list">
+                {% for precio in p.precios %}
+                <li class="admin-price-item">
+                    <span>{{ precio.tamano.nombre if precio.tamano else 'Estándar' }}: <span
+                            style="color: var(--color-accent-yellow);">${{ precio.precio }}</span></span>
+                    <a href="{{ url_for('admin.delete_precio', precio_id=precio.id) }}"
+                        style="color: var(--color-primary); text-decoration:none; margin-left: 5px; font-weight:bold;">✕</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </td>
+        <td>
+            <form action="{{ url_for('admin.add_precio') }}" method="POST"
+                style="display:inline; display:flex; gap: 5px; flex-wrap: wrap; align-items: center;">
+                <input type="hidden" name="producto_id" value="{{ p.id }}">
+                <select name="tamano_id" class="admin-select-small">
+                    <option value="None">Estándar</option>
+                    {% for t in tamanos %}
+                    <option value="{{ t.id }}">{{ t.nombre }}</option>
+                    {% endfor %}
+                </select>
+                <input type="number" step="0.5" name="precio" placeholder="$" required class="admin-input-small"
+                    style="width: 70px;">
+                <button type="submit" class="admin-btn-success"
+                    style="height: 35px; width: 35px; padding: 0;">+</button>
+            </form>
+        </td>
+        <td>
+            <a href="{{ url_for('admin.edit_producto', producto_id=p.id) }}" class="admin-btn-success"
+                style="margin-right: 10px; color: white;">Editar</a>
+            <a href="{{ url_for('admin.delete_producto', producto_id=p.id) }}"
+                onclick="return confirm('¿Eliminar producto?');">
+                <button class="button-delete" style="display: inline-flex; width: 30px; height: 30px;">
+                    <svg class="svgIcon" viewBox="0 0 448 512" style="width: 10px;">
+                        <path
+                            d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z">
+                        </path>
+                    </svg>
+                </button>
+            </a>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

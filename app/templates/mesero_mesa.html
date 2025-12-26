@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Mesa {{ mesa.numero }} - Comandero{% endblock %}
+
+{% block container_style %}max-width: 1000px; width: 95%;{% endblock %}
+
+{% block content %}
+<div style="text-align: center; margin-bottom: 30px; width: 100%;">
+    <h1 style="color: var(--color-accent-yellow); margin-bottom: 10px; font-size: 2.5em;">🪑 Mesa {{ mesa.numero }}</h1>
+    <a href="{{ url_for('mesero.dashboard') }}" class="admin-btn-action" style="text-decoration: none; display: inline-block; margin-top: 10px;">
+        🔙 Volver al Comandero
+    </a>
+</div>
+
+{% if pedido %}
+<div class="mesero-pedido-card" style="width: 100%; max-width: 900px; margin: 0 auto;">
+    <div class="mesero-pedido-header">
+        <div>
+            <h2 style="color: var(--color-accent-yellow); margin: 0;">Pedido #{{ pedido.id }}</h2>
+            <p style="color: var(--text-secondary); margin: 5px 0 0 0;">{{ pedido.cliente_nombre }}</p>
+        </div>
+        <div class="mesero-pedido-estado">
+            {% if pedido.estado == 'ABIERTA' %}
+                <span style="background: var(--color-primary); padding: 8px 15px; border-radius: 20px; color: white; font-weight: bold;">🆕 ABIERTA</span>
+            {% elif pedido.estado == 'EN_PROCESO' %}
+                <span style="background: var(--color-accent-yellow); padding: 8px 15px; border-radius: 20px; color: var(--bg-dark); font-weight: bold;">🔥 EN COCINA</span>
+            {% elif pedido.estado == 'SERVIDA' %}
+                <span style="background: var(--status-success); padding: 8px 15px; border-radius: 20px; color: white; font-weight: bold;">✅ LISTA</span>
+            {% else %}
+                <span>{{ pedido.estado }}</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="mesero-pedido-items">
+        <h3 style="color: var(--color-accent-yellow); margin-bottom: 15px;">Items del Pedido</h3>
+        {% for d in pedido.detalles %}
+        <div class="mesero-item-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong style="color: var(--color-accent-yellow); font-size: 1.1em;">
+                        {{ d.cantidad }}x {{ d.producto_precio.producto.nombre }}
+                    </strong>
+                    {% if d.producto_precio.tamano %}
+                    <span style="color: var(--text-secondary);">({{ d.producto_precio.tamano.nombre }})</span>
+                    {% endif %}
+                </div>
+                <div style="font-weight: bold; color: var(--color-accent-yellow);">
+                    ${{ "%.2f"|format(d.subtotal * d.cantidad) }}
+                </div>
+            </div>
+            {% if d.opcion_sabor or d.ingredientes_extra or d.orilla_rellena or d.notas %}
+            <div style="margin-top: 8px; padding-left: 15px; font-size: 0.9em;">
+                {% if d.opcion_sabor %}
+                <div style="color: var(--text-secondary);">🍯 {{ d.opcion_sabor }}</div>
+                {% endif %}
+                {% if d.ingredientes_extra %}
+                <div style="color: var(--text-secondary);">🧀 Ingredientes: {{ d.ingredientes_extra }}</div>
+                {% endif %}
+                {% if d.orilla_rellena %}
+                <div style="color: var(--color-accent-yellow);">⭐ Con Orilla de Queso</div>
+                {% endif %}
+                {% if d.notas %}
+                <div style="color: var(--text-primary); font-style: italic;">📝 {{ d.notas }}</div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="mesero-pedido-total">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 20px; background: rgba(255, 193, 7, 0.2); border-radius: 10px; border: 2px solid var(--color-accent-yellow);">
+            <span style="font-size: 1.5em; font-weight: bold; color: var(--text-primary);">Total:</span>
+            <span style="font-size: 2em; font-weight: bold; color: var(--color-accent-yellow);">
+                ${{ "%.2f"|format(pedido.total_calculado) }}
+            </span>
+        </div>
+    </div>
+    
+    {% if pedido.mesero_id != current_user.id %}
+    <form action="{{ url_for('mesero.asignar_mesa', mesa_id=mesa.id) }}" method="POST" style="margin-top: 20px;">
+        <button type="submit" class="mesero-btn-asignar" style="width: 100%;">
+            👤 Asignar Mesa a Mí
+        </button>
+    </form>
+    {% endif %}
+</div>
+{% else %}
+<div class="mesero-mesa-vacia-card" style="width: 100%; max-width: 600px; margin: 0 auto;">
+    <h2 style="color: var(--color-accent-yellow); text-align: center;">Mesa Disponible</h2>
+    <p style="color: var(--text-secondary); text-align: center; margin: 20px 0;">Esta mesa está disponible para asignar.</p>
+    <form action="{{ url_for('mesero.asignar_mesa', mesa_id=mesa.id) }}" method="POST">
+        <button type="submit" class="mesero-btn-asignar" style="width: 100%;">
+            👤 Asignar Mesa a Mí
+        </button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+    var socket = io();
+    socket.on('data_update', function () {
+        location.reload();
+    });
+</script>
+{% endblock %}

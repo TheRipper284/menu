@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Bienvenido a Henrie's Pizza</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <a href="{{ url_for('cliente.welcome_form') }}">
+        <img src="{{ url_for('static', filename='img/landing_splash.jpg') }}" alt="Bienvenido">
+    </a>
+</body>
+
+</html>

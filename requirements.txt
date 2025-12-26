@@ -1,0 +1,10 @@
+flask
+flask-sqlalchemy
+flask-migrate
+flask-socketio
+python-dotenv
+qrcode
+pillow
+eventlet
+flask-login
+flask-bcrypt

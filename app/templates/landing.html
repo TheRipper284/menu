@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Bienvenido - Henrie's Pizza{% endblock %}
+
+{% block container_style %}max-width: 380px; margin-top: 150px;{% endblock %}
+
+{% block content %}
+<!-- Logo removed (present in background image) -->
+
+<h2>Bienvenido</h2>
+
+<form action="{{ url_for('cliente.start_order') }}" method="POST">
+    <div class="form-group">
+        <label for="tipoSelect">Tipo de Pedido</label>
+        <select name="tipo" id="tipoSelect">
+            <option value="MESA">Para Mesa</option>
+            <option value="LLEVAR">Para Llevar</option>
+            <option value="MIXTO">Mixto</option>
+        </select>
+    </div>
+
+    <div class="form-group" id="identificadorDiv">
+        <label for="identificadorInput">Mesa / Nombre</label>
+        <input type="text" name="identificador" id="identificadorInput" required autocomplete="off"
+            placeholder="Ej: Mesa 4 o Juan Perez">
+    </div>
+
+    <button type="submit">Iniciar Pedido</button>
+</form>
+{% endblock %}

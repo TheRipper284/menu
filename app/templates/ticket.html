@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Ticket #{{ pedido.id }}</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            width: 300px;
+            /* Standard thermal width */
+            margin: 0;
+            padding: 10px;
+            font-size: 14px;
+        }
+
+        .header,
+        .footer {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .line {
+            border-bottom: 1px dashed black;
+            margin: 10px 0;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .total {
+            font-weight: bold;
+            font-size: 1.2em;
+            text-align: right;
+            margin-top: 10px;
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body onload="window.print()">
+    <div class="header">
+        <h2>henrie's Pizza</h2>
+        <p>Ticket de Venta</p>
+        <p>{{ pedido.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</p>
+        <p>Pedido #{{ pedido.id }}</p>
+        <p>{{ pedido.cliente_nombre }}</p>
+    </div>
+
+    <div class="line"></div>
+
+    {% for d in pedido.detalles %}
+    <div class="item">
+        <span>{{ d.cantidad | int }}x {{ d.producto_precio.producto.nombre }}
+            {% if d.producto_precio.tamano %}
+            ({{ d.producto_precio.tamano.nombre }})
+            {% endif %}
+        </span>
+        <span>${{ "%.2f"|format(d.subtotal * d.cantidad) }}</span>
+    </div>
+    {% if d.opcion_sabor %}
+    <div style="font-size: 0.8em; margin-left: 20px;">
+        {{ d.opcion_sabor }}
+    </div>
+    {% endif %}
+    {% if d.ingredientes_extra %}
+    <div style="font-size: 0.8em; margin-left: 20px;">
+        Ingredientes: {{ d.ingredientes_extra }}
+    </div>
+    {% endif %}
+    {% if d.orilla_rellena %}
+    <div style="font-size: 0.8em; margin-left: 20px;">
+        + Orilla Rellena
+    </div>
+    {% endif %}
+    {% if d.notas %}
+    <div style="font-size: 0.8em; margin-left: 20px; font-style: italic;">
+        Nota: {{ d.notas }}
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <div class="line"></div>
+
+    <div class="total">
+        TOTAL: ${{ total }}
+    </div>
+
+    <div class="footer">
+        <p>¡Servile es un placer!</p>
+    </div>
+
+    <button class="no-print" onclick="window.print()"
+        style="width: 100%; padding: 10px; cursor: pointer;">IMPRIMIR</button>
+</body>
+
+</html>

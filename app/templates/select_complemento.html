@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+
+{% block title %}Complementos - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Seleccione Complementos</h1>
+<p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
+    Puede seleccionar varios complementos. Las opciones aparecerán al seleccionar cada uno.
+</p>
+
+<form action="{{ url_for('cliente.add_complemento') }}" method="POST">
+
+    <!-- Grid Selection -->
+    <div class="specialty-grid menu-grid" style="align-items: start;">
+        {% for prod in complementos %}
+        <div class="complement-wrapper" style="display: flex; flex-direction: column; gap: 10px;">
+            <!-- Card -->
+            <label class="specialty-card" id="card-comp-{{prod.id}}" style="margin-bottom: 0; height: auto;">
+                <input type="checkbox" name="selected_products" value="{{ prod.id }}"
+                    onchange="toggleOptions(this, '{{prod.id}}')">
+                <div class="check-overlay">✓</div>
+                {% if prod.imagen_url %}
+                <img src="{{ url_for('static', filename='uploads/' ~ prod.imagen_url) }}" alt="{{ prod.nombre }}"
+                    class="card-image">
+                {% else %}
+                <img src="https://picsum.photos/seed/{{ prod.id }}/400/300?grayscale" alt="{{ prod.nombre }}"
+                    class="card-image">
+                {% endif %}
+                <div class="card-content">
+                    <h4 class="card-title">{{ prod.nombre }}</h4>
+                    <p class="card-desc">{{ prod.descripcion }}</p>
+                </div>
+            </label>
+
+            <!-- Collapsible Options -->
+            <div id="options-{{prod.id}}" class="options-panel"
+                style="display: none; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; border: 1px solid #5d4037; animation: fadeIn 0.3s;">
+
+                <!-- Spaghetti Horneado Logic -->
+                {% if 'Horneado' in prod.nombre %}
+                <p style="color: var(--color-accent-yellow); margin: 0 0 10px 0; font-size: 0.9em;">Elige 3 ingredientes:</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                    {% for ing in spaghetti_ingredientes %}
+                    <label
+                        style="background: rgba(255,255,255,0.1); padding: 5px 8px; border-radius: 4px; font-size: 0.8em; cursor: pointer; display:flex; align-items:center;">
+                        <input type="checkbox" name="spaghetti_ingredientes_{{prod.id}}" value="{{ ing }}"
+                            onclick="checkLimit(this, 3, '{{prod.id}}')" style="margin:0 5px 0 0;">
+                        {{ ing }}
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Alitas Logic -->
+                {% if 'Alitas' in prod.nombre %}
+                <p style="color: #ffccbc; margin: 0 0 10px 0; font-size: 0.9em;">Elige Salsa:</p>
+                <div style="display: flex; flex-direction: column; gap: 5px;">
+                    {% for salsa in alitas_salsas %}
+                    <label
+                        style="background: rgba(255,255,255,0.1); padding: 5px 8px; border-radius: 4px; font-size: 0.8em; cursor: pointer; display:flex; align-items:center;">
+                        <input type="radio" name="alitas_salsa_{{prod.id}}" value="{{ salsa }}"
+                            style="margin:0 5px 0 0;">
+                        {{ salsa }}
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Gajos/Papas Logic -->
+                {% if 'Gajos' in prod.nombre or 'Francesa' in prod.nombre %}
+                <p style="color: #ffccbc; margin: 0 0 10px 0; font-size: 0.9em;">Elige Estilo:</p>
+                <div style="display: flex; flex-direction: column; gap: 5px;">
+                    {% for estilo in gajos_estilos %}
+                    <label
+                        style="background: rgba(255,255,255,0.1); padding: 5px 8px; border-radius: 4px; font-size: 0.8em; cursor: pointer; display:flex; align-items:center;">
+                        <input type="radio" name="gajos_estilo_{{prod.id}}" value="{{ estilo }}"
+                            style="margin:0 5px 0 0;">
+                        {{ estilo }}
+                    </label>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Note Field -->
+                <div style="margin-top: 10px;">
+                    <input type="text" name="notas_{{prod.id}}" placeholder="Notas..."
+                        style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid #5d4037; background: #efebe9; color: black;">
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top: 30px; text-align: center;">
+        <button type="submit">Agregar Seleccionados al Pedido</button>
+        <a href="{{ url_for('cliente.ask_bebida') }}"
+            style="display: block; margin-top: 15px; color: var(--color-accent-yellow); text-decoration: none;">
+            Omitir Complementos >>
+        </a>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleOptions(checkbox, prodId) {
+        const optionDiv = document.getElementById('options-' + prodId);
+        const cardLabel = document.getElementById('card-comp-' + prodId);
+
+        if (checkbox.checked) {
+            optionDiv.style.display = 'block';
+            cardLabel.classList.add('selected');
+        } else {
+            optionDiv.style.display = 'none';
+            cardLabel.classList.remove('selected');
+        }
+    }
+
+    function checkLimit(checkbox, limit, prodId) {
+        // limit check specific to this product's ingredient group
+        const name = checkbox.name; // e.g. spaghetti_ingredientes_{id}
+        const checked = document.querySelectorAll(`input[name="${name}"]:checked`);
+        if (checked.length > limit) {
+            checkbox.checked = false;
+            alert(`Solo puedes seleccionar ${limit} ingredientes.`);
+        }
+    }
+</script>
+<style>
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+{% endblock %}

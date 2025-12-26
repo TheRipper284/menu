@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+
+{% block title %}{{ category.nombre }} - Henrie's Pizza{% endblock %}
+
+{% block content %}
+
+<div class="category-nav d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <h2 class="text-white mb-0" style="font-family: 'Lobster', cursive; color: var(--color-accent-yellow);">{{ category.nombre }}</h2>
+
+    {% if not next_step_url %}
+    <div class="dropdown ms-md-auto">
+        {# Only show dropdown if NOT in the strict flow, or keep it to allow flexibility? 
+           User wants "Questions" flow. Maybe hide it or keep it as secondary. 
+           But let's keep it for "Ir a otra categoría" functionality requested initially. #}
+        <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown"
+            aria-expanded="false">
+            Ir a otra categoría
+        </button>
+        <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+            <li><a class="dropdown-item" href="{{ url_for('cliente.index') }}">Inicio</a></li>
+            <li>
+                <hr class="dropdown-divider">
+            </li>
+            {% for other in other_categories | default([]) %}
+            <li>
+                <a class="dropdown-item" href="{{ url_for('cliente.show_category', id=other.id) }}">
+                    {{ other.nombre }}
+                </a>
+            </li>
+            {% else %}
+            <li><span class="dropdown-item-text text-muted">Sin otras categorías</span></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+
+{% if category.nombre == "Pizza" %}
+{# PIZZAS: Mostrar agrupadas por sección #}
+{% for section_key, section_data in products_by_section.items() %}
+<div class="mb-5">
+    <h3 class="text-white mb-3 border-bottom pb-2"
+        style="font-family: 'Lobster', cursive; color: var(--color-accent-yellow);">{{ section_data.name }}</h3>
+    <div class="row g-3 menu-grid">
+        {% for p in section_data.products %}
+        <div class="col-12 col-md-6">
+            <div class="zoom-card-container">
+                <div class="zoom-card card card-category text-white h-100" onclick="this.classList.toggle('zoomed')">
+                    <!-- Contenido principal (siempre visible) -->
+                    <div class="zoom-card-front">
+                        <div class="card-img-wrap">
+                            {% if p.imagen_url %}
+                            {# Use url_for if local, or raw if remote. Assuming local uploads #}
+                            <img src="{{ url_for('static', filename='uploads/' ~ p.imagen_url) }}" class="card-img-top"
+                                alt="{{ p.nombre }}">
+                            {% else %}
+                            <div class="card-img-top d-flex align-items-center justify-content-center bg-secondary"
+                                style="min-height: 200px;">
+                                <span class="text-white-50">Sin imagen</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-img-overlay d-flex flex-column justify-content-end p-3 overlay-dark">
+                            <h5 class="card-title text-white mb-0">{{ p.nombre }}</h5>
+                        </div>
+                    </div>
+
+                    <!-- Contenido expandido (se muestra al ampliar) -->
+                    <div class="zoom-card-back">
+                        <h5 class="card-title text-center mb-3">{{ p.nombre }}</h5>
+
+                        <!-- PIZZAS: Ingredientes -->
+                        {% if p.ingredientes %}
+                        <div class="mb-2">
+                            <h6 class="text-neon text-center mb-1">Ingredientes:</h6>
+                            <p class="small mb-0 text-center">{{ p.ingredientes }}</p>
+                        </div>
+                        {% endif %}
+
+                        <!-- Botón Agregar al Carrito -->
+                        {# Check session/pedido exists #}
+                        <div class="mt-3 text-center">
+                            <div class="mb-2">
+                                <select class="form-select form-select-sm" id="size_{{ p.id }}">
+                                    {% for key, price in p.prices.items() %}
+                                    <option value="{{ key }}">{{ key|capitalize }} - ${{ price }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <!-- Opciones adicionales para pizzas -->
+                            <div class="mb-2 text-start small">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="orilla_queso_{{ p.id }}"
+                                        value="1">
+                                    <label class="form-check-label text-white" for="orilla_queso_{{ p.id }}"
+                                        id="orilla_queso_label_{{ p.id }}">
+                                        Orilla de queso
+                                    </label>
+                                </div>
+
+                                {# Only for specialized sections if needed, simplified for generic implementation #}
+                                <div class="form-check" id="promo_2x1_container_{{ p.id }}" style="display: none;">
+                                    <input class="form-check-input" type="checkbox" id="promo_2x1_{{ p.id }}" value="1"
+                                        disabled>
+                                    <label class="form-check-label text-white" for="promo_2x1_{{ p.id }}"
+                                        id="promo_2x1_label_{{ p.id }}">
+                                        2x1
+                                    </label>
+                                </div>
+                                <!-- Opciones para la segunda pizza del 2x1 -->
+                                <div id="second_pizza_2x1_container_{{ p.id }}" style="display: none;"
+                                    class="mb-2 mt-2">
+                                    <label class="form-label text-white small">Segunda pizza:</label>
+                                    <select class="form-select form-select-sm mb-2" id="second_pizza_2x1_{{ p.id }}">
+                                        <option value="">Selecciona otra pizza</option>
+                                        {% for pizza in all_pizzas %}
+                                        <option value="{{ pizza.id }}" data-name="{{ pizza.nombre }}">
+                                            {{ pizza.nombre }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="division_2x1_{{ p.id }}"
+                                            value="1">
+                                        <label class="form-check-label text-white small" for="division_2x1_{{ p.id }}">
+                                            División (+$10)
+                                        </label>
+                                    </div>
+                                    <div id="second_half_2x1_container_{{ p.id }}" style="display: none;" class="mb-2">
+                                        <label class="form-label text-white small">Segunda mitad:</label>
+                                        <select class="form-select form-select-sm" id="second_half_2x1_{{ p.id }}">
+                                            <option value="">Selecciona otra pizza</option>
+                                            {% for pizza in all_pizzas %}
+                                            <option value="{{ pizza.id }}">{{ pizza.nombre }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="orilla_queso_2x1_{{ p.id }}"
+                                            value="1">
+                                        <label class="form-check-label text-white small"
+                                            for="orilla_queso_2x1_{{ p.id }}" id="orilla_queso_2x1_label_{{ p.id }}">
+                                            Orilla de queso
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-success btn-sm add-to-cart-btn" data-product-id="{{ p.id }}"
+                                data-product-name="{{ p.nombre }}" data-has-size="true">
+                                Agregar
+                            </button>
+                        </div>
+
+                        <p class="text-center small text-muted mt-auto mb-0" style="font-size: 0.75rem;">Click para
+                            ampliar</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<!-- Otras categorías: Mostrar productos normalmente -->
+<div class="row g-3 menu-grid">
+    {% for p in products %}
+    <div class="col-12 col-md-6">
+        <div class="zoom-card-container">
+            <div class="zoom-card card card-category text-white h-100" onclick="this.classList.toggle('zoomed')">
+                <!-- Contenido principal (siempre visible) -->
+                <div class="zoom-card-front">
+                    <div class="card-img-wrap">
+                        {% if p.imagen_url %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ p.imagen_url) }}" class="card-img-top"
+                            alt="{{ p.nombre }}">
+                        {% else %}
+                        <div class="card-img-top d-flex align-items-center justify-content-center bg-secondary"
+                            style="min-height: 200px;">
+                            <span class="text-white-50">Sin imagen</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-img-overlay d-flex flex-column justify-content-end p-3 overlay-dark">
+                        <h5 class="card-title text-white mb-0">{{ p.nombre }}</h5>
+                    </div>
+                </div>
+
+                <!-- Contenido expandido (se muestra al ampliar) -->
+                <div class="zoom-card-back">
+                    <h5 class="card-title text-center mb-3">{{ p.nombre }}</h5>
+
+                    {# Generic Price assuming one size or using `p.prices.std` #}
+                    <div class="mb-3 text-center">
+                        <h6 class="text-neon mb-2">Precio:</h6>
+                        <p class="fs-3 mb-0"><strong
+                                class="text-neon">${{ p.prices.std if p.prices.std else p.prices.values()|first }}</strong>
+                        </p>
+
+                        {% if p.ml %}
+                        <p class="mb-0"><strong>Contenido:</strong> {{ p.ml }} ml</p>
+                        {% endif %}
+                        {% if p.grams %}
+                        <p class="mb-2"><strong>Peso:</strong> {{ p.grams }} g</p>
+                        {% endif %}
+                        {% if p.ingredientes %}
+                        <p class="small mb-0 text-center">{{ p.ingredientes }}</p>
+                        {% endif %}
+                    </div>
+
+                    {# Opciones para complementos #}
+                    {% if category.nombre == "Complemento" %}
+                    <div class="mb-3">
+                        {# Alitas #}
+                        {% if 'Alitas' in p.nombre or 'alitas' in p.nombre|lower %}
+                        <div class="mb-2">
+                            <label class="text-white small" style="display: block; margin-bottom: 5px; font-weight: bold;">Sabor:</label>
+                            <select class="form-select form-select-sm" id="opcion_sabor_{{ p.id }}" style="background: var(--color-white); color: var(--text-dark);">
+                                <option value="Tradicional">Tradicional</option>
+                                <option value="Mango Habanero">Mango Habanero (MH)</option>
+                                <option value="BBQ">BBQ</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm" id="nota_{{ p.id }}" 
+                                   placeholder="Nota/Cambio (opcional)" 
+                                   style="font-size: 0.8rem; background: var(--color-white); color: var(--text-dark);">
+                        </div>
+                        {% endif %}
+                        
+                        {# Gajos #}
+                        {% if 'Gajos' in p.nombre or 'gajos' in p.nombre|lower %}
+                        <div class="mb-2">
+                            <label class="text-white small" style="display: block; margin-bottom: 5px; font-weight: bold;">Estilo:</label>
+                            <select class="form-select form-select-sm" id="opcion_sabor_{{ p.id }}" style="background: var(--color-white); color: var(--text-dark);">
+                                <option value="Parmesano">Parmesano</option>
+                                <option value="Fuego">Fuego</option>
+                                <option value="Tradicional">Tradicional</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm" id="nota_{{ p.id }}" 
+                                   placeholder="Nota/Cambio (opcional)" 
+                                   style="font-size: 0.8rem; background: var(--color-white); color: var(--text-dark);">
+                        </div>
+                        {% endif %}
+                        
+                        {# Spaghetti al Horno - Solo para horneado, NO para boloñesa #}
+                        {% if 'Horneado' in p.nombre and 'Boloñesa' not in p.nombre and 'Bolognesa' not in p.nombre %}
+                        <div class="mb-2">
+                            <label class="text-white small" style="display: block; margin-bottom: 5px; font-weight: bold;">Elige 3 ingredientes:</label>
+                            <div id="ingredientes_container_{{ p.id }}" style="max-height: 150px; overflow-y: auto; background: rgba(0, 0, 0, 0.3); padding: 10px; border-radius: 8px; border: 1px solid var(--color-accent-yellow);">
+                                {% if all_pizzas %}
+                                {% for pizza in all_pizzas %}
+                                <div class="form-check" style="margin-bottom: 5px;">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="ing_{{ p.id }}_{{ pizza.id }}" 
+                                           value="{{ pizza.nombre }}"
+                                           name="ingredientes_{{ p.id }}"
+                                           onchange="checkIngredientesLimit(this, '{{ p.id }}', 3)">
+                                    <label class="form-check-label text-white small" for="ing_{{ p.id }}_{{ pizza.id }}" style="cursor: pointer;">
+                                        {{ pizza.nombre }}
+                                    </label>
+                                </div>
+                                {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {# Nota solo para Spaghetti a la Boloñesa #}
+                        {% if 'Boloñesa' in p.nombre or 'Bolognesa' in p.nombre or 'boloñesa' in p.nombre|lower %}
+                        <div class="mb-2">
+                            <label class="text-white small" style="display: block; margin-bottom: 5px; font-weight: bold;">Nota:</label>
+                            <input type="text" class="form-control form-control-sm" id="nota_{{ p.id }}" 
+                                   placeholder="Nota (opcional)" 
+                                   style="font-size: 0.8rem; background: var(--color-white); color: var(--text-dark);">
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-3 text-center">
+                        <button class="btn btn-success btn-sm add-to-cart-btn" 
+                                data-product-id="{{ p.id }}"
+                                data-product-name="{{ p.nombre }}"
+                                data-category="{{ category.nombre }}">
+                            Agregar
+                        </button>
+                    </div>
+
+                    <p class="text-center small text-muted mt-auto mb-0" style="font-size: 0.75rem;">Click para ampliar
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- NEXT STEP NAVIGATION -->
+{% if next_step_url %}
+<div class="fixed-bottom p-3 bg-dark border-top d-flex justify-content-center"
+    style="z-index: 1000; background: rgba(26, 0, 0, 0.95) !important; border-top: 2px solid var(--color-accent-yellow) !important;">
+    <a href="{{ next_step_url }}" class="btn btn-warning btn-lg px-5 fw-bold"
+        style="font-family: 'Roboto', sans-serif; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); border: 3px solid var(--color-accent-yellow); color: var(--color-white);">
+        {% if is_last_step %}
+        Finalizar Pedido &raquo;
+        {% else %}
+        Siguiente Paso &raquo;
+        {% endif %}
+    </a>
+</div>
+{# Add padding bottom to body to prevent button overlap #}
+<style>
+    body {
+        padding-bottom: 80px;
+    }
+</style>
+{% endif %}
+
+
+<!-- Pagination, Styles, Scripts as in snippet but cleaned up -->
+<style>
+    /* Menu grid with smooth scroll */
+    .menu-grid {
+        overflow-y: auto;
+        max-height: calc(100vh - 200px);
+        padding-right: 10px;
+        scroll-behavior: smooth;
+    }
+    
+    .menu-grid::-webkit-scrollbar {
+        width: 8px;
+    }
+    
+    .menu-grid::-webkit-scrollbar-track {
+        background: rgba(26, 0, 0, 0.3);
+        border-radius: 4px;
+    }
+    
+    .menu-grid::-webkit-scrollbar-thumb {
+        background: var(--color-accent-yellow);
+        border-radius: 4px;
+    }
+    
+    .menu-grid::-webkit-scrollbar-thumb:hover {
+        background: var(--color-primary);
+    }
+    
+    /* Add Henrie's vars here or ensuring henries.css has them */
+    .text-neon {
+        color: var(--color-accent-yellow);
+        text-shadow: 0 0 10px rgba(255, 193, 7, 0.8);
+    }
+
+    /* Adjust if needed */
+    .overlay-dark {
+        background: rgba(0, 0, 0, 0.6);
+    }
+
+    .zoom-card-container {
+        height: 100%;
+        position: relative;
+        z-index: 1;
+    }
+
+    .zoom-card {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-height: 200px;
+        max-height: 220px;
+        transition: transform 0.4s ease, z-index 0.4s;
+        cursor: pointer;
+        overflow: hidden;
+        background-color: var(--henries-brown-light, #3e2723);
+        border: 2px solid var(--color-accent-yellow);
+    }
+
+    .zoom-card.zoomed {
+        transform: scale(1.15);
+        z-index: 10;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        border-color: var(--henries-red, #d32f2f);
+    }
+
+    .zoom-card-front {
+        width: 100%;
+        height: 100%;
+        transition: opacity 0.3s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card-img-wrap {
+        height: 60%;
+        max-height: 130px;
+        overflow: hidden;
+    }
+
+    .card-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .zoom-card-back {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s;
+        overflow-y: auto;
+        background: inherit;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .zoom-card.zoomed .zoom-card-front {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .zoom-card.zoomed .zoom-card-back {
+        opacity: 1;
+        visibility: visible;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const orillaPrices = {
+            "individual": 15, "chica": 20, "mediana": 25, "grande": 30, "h4": 40
+        };
+
+        // Size Change -> Update Orilla Price
+        document.querySelectorAll('select[id^="size_"]').forEach(select => {
+            const handler = function () {
+                const pid = select.id.replace('size_', '');
+                const val = select.value;
+
+                // Update Label with price
+                const lbl = document.getElementById('orilla_queso_label_' + pid);
+                if (lbl && orillaPrices[val]) {
+                    lbl.textContent = `Orilla de queso (+$${orillaPrices[val]})`;
+                }
+            };
+            select.addEventListener('change', (e) => { e.stopPropagation(); handler(); });
+            // Init
+            handler();
+        });
+
+        // Prevent zoom
+        document.querySelectorAll('.zoom-card select, .zoom-card input, .zoom-card label, .zoom-card button').forEach(el => {
+            el.addEventListener('click', e => e.stopPropagation());
+        });
+
+        // Función para limitar ingredientes en spaghetti
+        function checkIngredientesLimit(checkbox, prodId, limit) {
+            const checked = document.querySelectorAll(`input[name="ingredientes_${prodId}"]:checked`);
+            if (checked.length > limit) {
+                checkbox.checked = false;
+                alert(`Solo puedes seleccionar ${limit} ingredientes.`);
+            }
+        }
+
+        // Add to Cart
+        document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const pid = this.getAttribute('data-product-id');
+                const category = this.getAttribute('data-category');
+                const hasSize = this.getAttribute('data-has-size') === 'true';
+
+                let data = { product_id: pid, quantity: 1 };
+
+                if (hasSize) {
+                    const sSelect = document.getElementById('size_' + pid);
+                    if (sSelect) data.size = sSelect.value;
+
+                    const oqCheck = document.getElementById('orilla_queso_' + pid);
+                    if (oqCheck && oqCheck.checked) data.orilla_queso = '1';
+                }
+
+                // Opciones para complementos
+                if (category === 'Complemento') {
+                    const opcionSabor = document.getElementById('opcion_sabor_' + pid);
+                    if (opcionSabor) data.opcion_sabor = opcionSabor.value;
+
+                    const nota = document.getElementById('nota_' + pid);
+                    if (nota && nota.value) data.nota = nota.value;
+
+                    // Ingredientes para spaghetti HORNEADO (no boloñesa)
+                    const ingredientesContainer = document.getElementById('ingredientes_container_' + pid);
+                    if (ingredientesContainer) {
+                        const ingredientes = document.querySelectorAll(`input[name="ingredientes_${pid}"]:checked`);
+                        if (ingredientes.length > 0) {
+                            const ingredientesList = Array.from(ingredientes).map(ing => ing.value);
+                            if (ingredientesList.length !== 3) {
+                                alert('Debes seleccionar exactamente 3 ingredientes para el spaghetti horneado.');
+                                return;
+                            }
+                            data.ingredientes_extra = ingredientesList.join(', ');
+                        }
+                    }
+                }
+
+                // Fetch
+                this.disabled = true;
+                const originalText = this.innerHTML;
+                this.innerHTML = '...';
+
+                const formData = new FormData();
+                for (const k in data) formData.append(k, data[k]);
+
+                fetch("{{ url_for('cliente.add_to_cart') }}", {
+                    method: 'POST',
+                    body: formData
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            alert('Agregado al carrito: ' + res.message);
+                            window.location.reload();
+                        } else {
+                            alert('Error: ' + res.message);
+                        }
+                    })
+                    .catch(err => { console.error(err); alert('Error de red'); })
+                    .finally(() => {
+                        this.disabled = false;
+                        this.innerHTML = originalText;
+                    });
+            });
+        });
+    });
+</script>
+{% endblock %}

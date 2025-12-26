@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Bebidas - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Seleccione la Bebida</h1>
+<form action="{{ url_for('cliente.add_bebida') }}" method="POST">
+
+    {% for category, items in grouped_bebidas.items() %}
+    {% if items %}
+    <h3 class="category-header" style="color: var(--color-accent-yellow); margin-top: 30px; margin-bottom: 15px;">{{ category }}</h3>
+    <div class="specialty-grid menu-grid">
+        {% for prod in items %}
+        <label class="specialty-card" id="card-beb-{{prod.id}}">
+            <input type="radio" name="producto_id" value="{{ prod.id }}" required onchange="selectCard(this)">
+            <div class="check-overlay">✓</div>
+            {% if prod.imagen_url %}
+            <img src="{{ url_for('static', filename='uploads/' ~ prod.imagen_url) }}" alt="{{ prod.nombre }}" class="card-image">
+            {% else %}
+            <img src="https://picsum.photos/seed/{{ prod.id }}/400/300?grayscale" alt="{{ prod.nombre }}" class="card-image">
+            {% endif %}
+            <div class="card-content">
+                <h4 class="card-title">{{ prod.nombre }}</h4>
+                <p class="card-desc">{{ prod.descripcion }}</p>
+            </div>
+        </label>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    <button type="submit">Agregar</button>
+    <a href="{{ url_for('cliente.resumen') }}" style="display: block; margin-top: 15px; text-align: center; color: var(--color-accent-yellow); text-decoration: none;">
+        No deseo bebida (Omitir) >>
+    </a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function selectCard(radio) {
+        const groupName = radio.name;
+        const radios = document.querySelectorAll(`input[name="${groupName}"]`);
+
+        radios.forEach(r => {
+            if (r.parentElement.classList.contains('specialty-card')) {
+                r.parentElement.classList.remove('selected');
+            }
+        });
+
+        if (radio.checked) {
+            radio.parentElement.classList.add('selected');
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', (event) => {
+        const checked = document.querySelector('input[name="producto_id"]:checked');
+        if (checked) selectCard(checked);
+    });
+</script>
+{% endblock %}

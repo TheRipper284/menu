@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Seleccionar Segunda Pizza (2x1) - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>🎁 Promoción 2x1 - Seleccione la Segunda Pizza</h1>
+
+<div
+    style="margin-bottom: 30px; padding: 20px; background: rgba(255, 193, 7, 0.1); border: 2px solid var(--color-accent-yellow); border-radius: 12px;">
+    <h3 style="color: var(--color-accent-yellow); margin-bottom: 15px;">Primera Pizza Seleccionada:</h3>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <div style="font-size: 1.2em; color: var(--text-primary); font-weight: bold;">
+            {{ producto_1.nombre if producto_1 else 'N/A' }}
+        </div>
+    </div>
+    <p style="color: var(--text-secondary); margin-top: 10px; margin-bottom: 0;">
+        Ahora selecciona la segunda pizza para completar tu promoción 2x1
+    </p>
+</div>
+
+<div class="search-container">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="productSearch" class="search-input" placeholder="Buscar pizza..." onkeyup="filterProducts()">
+</div>
+
+<form action="{{ url_for('cliente.save_specialty_2') }}" method="POST">
+    <h3>Segunda Pizza</h3>
+
+    <!-- Grid Selection -->
+    <div class="specialty-grid" id="productGrid">
+        {% for prod in especialidades %}
+        <label class="specialty-card" id="card-{{prod.id}}" data-name="{{ prod.nombre|lower }}"
+            data-desc="{{ prod.descripcion|lower if prod.descripcion else '' }}">
+            <input type="radio" name="producto_id" value="{{ prod.id }}" required onchange="selectCard(this)">
+            <div class="check-overlay">✓</div>
+            {% if prod.imagen_url %}
+            <img src="{{ url_for('static', filename='uploads/' ~ prod.imagen_url) }}" alt="{{ prod.nombre }}"
+                class="card-image">
+            {% else %}
+            <img src="https://picsum.photos/seed/{{ prod.id }}/400/300?grayscale" alt="{{ prod.nombre }}"
+                class="card-image">
+            {% endif %}
+            <div class="card-content">
+                <h4 class="card-title">{{ prod.nombre }}</h4>
+                <p class="card-desc">{{ prod.descripcion }}</p>
+            </div>
+        </label>
+        {% endfor %}
+    </div>
+
+    <div class="form-group" style="margin-top: 15px;">
+        <label for="notas_2">Notas / Cambios para la Segunda Pizza (Opcional):</label>
+        <textarea name="notas" id="notas_2" rows="2" class="form-control"
+            style="width: 100%; padding: 10px; border-radius: 8px; border: 2px solid #5d4037; background: #fbe9e7;"
+            placeholder="Ej. Sin cebolla, extra crujiente..."></textarea>
+    </div>
+
+    {% if current_tamano and current_tamano.nombre != 'Ind' %}
+    <h3>Segunda Mitad (Opcional)</h3>
+    <p><em>Puedes elegir mitad y mitad para esta segunda pizza.</em></p>
+
+    <div class="specialty-grid" id="mitad2Grid">
+        {% for prod in especialidades %}
+        <label class="specialty-card" id="card-m2-{{prod.id}}" data-name="{{ prod.nombre|lower }}"
+            data-desc="{{ prod.descripcion|lower if prod.descripcion else '' }}">
+            <input type="radio" name="mitad_2_id" value="{{ prod.id }}" onclick="toggleMitad2(this)">
+            <div class="check-overlay">✓</div>
+            {% if prod.imagen_url %}
+            <img src="{{ url_for('static', filename='uploads/' ~ prod.imagen_url) }}" alt="{{ prod.nombre }}"
+                class="card-image">
+            {% else %}
+            <img src="https://picsum.photos/seed/{{ prod.id }}/400/300?grayscale" alt="{{ prod.nombre }}"
+                class="card-image">
+            {% endif %}
+            <div class="card-content">
+                <h4 class="card-title">{{ prod.nombre }}</h4>
+                <p class="card-desc">{{ prod.descripcion }}</p>
+            </div>
+        </label>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <button type="submit">Completar Promoción 2x1</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function selectCard(radio) {
+        const groupName = radio.name;
+        const radios = document.querySelectorAll(`input[name="${groupName}"]`);
+
+        radios.forEach(r => {
+            if (r.parentElement.classList.contains('specialty-card')) {
+                r.parentElement.classList.remove('selected');
+            }
+        });
+
+        if (radio.checked) {
+            radio.parentElement.classList.add('selected');
+        }
+    }
+
+    let previousMitad2 = null;
+    function toggleMitad2(radio) {
+        if (radio === previousMitad2) {
+            radio.checked = false;
+            previousMitad2 = null;
+            radio.parentElement.classList.remove('selected');
+        } else {
+            previousMitad2 = radio;
+            selectCard(radio);
+        }
+    }
+
+    function filterProducts() {
+        const searchTerm = document.getElementById('productSearch').value.toLowerCase();
+        const cards = document.querySelectorAll('.specialty-card');
+
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name') || '';
+            const desc = card.getAttribute('data-desc') || '';
+            const matches = name.includes(searchTerm) || desc.includes(searchTerm);
+            card.style.display = matches ? 'block' : 'none';
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', (event) => {
+        const checked = document.querySelector('input[name="producto_id"]:checked');
+        if (checked) selectCard(checked);
+
+        const checkedM2 = document.querySelector('input[name="mitad_2_id"]:checked');
+        if (checkedM2) {
+            previousMitad2 = checkedM2;
+            selectCard(checkedM2);
+        }
+    });
+</script>
+{% endblock %}

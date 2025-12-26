@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Comandero - Mesero{% endblock %}
+
+{% block container_style %}max-width: 98%; width: 98%; background: transparent; box-shadow: none; padding: 20px;
+border:none;{% endblock %}
+
+{% block content %}
+<div style="text-align: center; margin-bottom: 30px; width: 100%;">
+    <h1 style="color: var(--color-accent-yellow); margin-bottom: 10px; font-size: 2.5em;">🛎️ Comandero - Mesero</h1>
+    <p style="color: var(--text-secondary); font-size: 1.1em;">Gestión de Mesas y Pedidos</p>
+</div>
+
+<div class="mesero-mapa-container" style="width: 100%; max-width: 1600px; margin: 0 auto;">
+    <div class="mesero-mapa-grid">
+        {% for item in mesas_data %}
+        {% set mesa = item.mesa %}
+        {% set ocupada = item.ocupada %}
+        {% set pedido = item.pedido %}
+        <div class="mesero-mesa-card {{ 'mesa-ocupada' if ocupada else 'mesa-disponible' }}"
+            onclick="window.location.href='{{ url_for('mesero.ver_mesa', mesa_id=mesa.id) }}'">
+            <div class="mesero-mesa-header">
+                <div class="mesero-mesa-numero">Mesa {{ mesa.numero }}</div>
+                <div class="mesero-mesa-estado">
+                    {% if ocupada %}
+                    <span class="mesa-badge-ocupada">OCUPADA</span>
+                    {% else %}
+                    <span class="mesa-badge-disponible">DISPONIBLE</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if ocupada and pedido %}
+            <div class="mesero-mesa-info">
+                <div class="mesero-mesa-cliente">{{ pedido.cliente_nombre }}</div>
+                <div class="mesero-mesa-total">${{ "%.2f"|format(pedido.total_calculado) }}</div>
+                <div class="mesero-mesa-estado-pedido">
+                    {% if pedido.estado == 'ABIERTA' %}
+                    <span style="color: var(--color-accent-yellow);">🆕 Abierta</span>
+                    {% elif pedido.estado == 'EN_PROCESO' %}
+                    <span style="color: var(--color-accent-yellow);">🔥 En Cocina</span>
+                    {% elif pedido.estado == 'SERVIDA' %}
+                    <span style="color: var(--status-success);">✅ Lista</span>
+                    {% else %}
+                    <span>{{ pedido.estado }}</span>
+                    {% endif %}
+                </div>
+                {% if pedido.mesero_id == current_user.id %}
+                <div class="mesero-mesa-asignada">👤 Tu mesa</div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="mesero-mesa-vacia">
+                <button onclick="event.stopPropagation(); asignarMesa({{ mesa.id }})" class="mesero-btn-asignar">
+                    Asignar Mesa
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<form id="asignar-form" action="" method="POST" style="display: none;">
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+    function asignarMesa(mesaId) {
+        if (confirm('¿Asignar esta mesa a ti?')) {
+            const form = document.getElementById('asignar-form');
+            form.action = `/mesero/mesa/${mesaId}/asignar`;
+            form.submit();
+        }
+    }
+
+    var socket = io();
+    socket.on('data_update', function () {
+        location.reload();
+    });
+
+    // Auto-refresh cada 30 segundos
+    setInterval(function () {
+        location.reload();
+    }, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Cocina - Henrie's Pizza{% endblock %}
+
+{% block container_style %}max-width: 98%; width: 98%; background: transparent; box-shadow: none; padding: 20px;
+border:none;{% endblock %}
+
+{% block content %}
+<div class="kitchen-main-header" style="width: 100%; text-align: center; margin-bottom: 30px;">
+    <h1 class="kitchen-main-title">🔥 Comandera - Cocina</h1>
+    <p class="kitchen-main-subtitle">Gestión de Pedidos en Tiempo Real</p>
+</div>
+
+<!-- Custom 2-column layout -->
+<div class="kitchen-grid-container" style="width: 100%; max-width: 1600px; margin: 0 auto;">
+    <!-- PENDIENTES Column -->
+    <div class="kitchen-column kitchen-col-new">
+        <div class="kitchen-col-header kitchen-header-new">
+            <div class="kitchen-header-content">
+                <span class="kitchen-header-icon">🆕</span>
+                <span class="kitchen-header-text">NUEVOS PEDIDOS</span>
+                <span class="kitchen-header-badge kitchen-badge-new">{{ pedidos_pendientes|length }}</span>
+            </div>
+        </div>
+
+        <div class="kitchen-orders-list">
+            {% for p in pedidos_pendientes %}
+            <a href="{{ url_for('cocina.ver_pedido', pedido_id=p.id) }}" class="kitchen-order-link">
+                <div class="kitchen-order-modern kitchen-order-new">
+                    <div class="kitchen-order-top">
+                        <div class="kitchen-order-id">#{{ p.id }}</div>
+                        <div class="kitchen-order-time-modern">{{ p.fecha_creacion.strftime('%H:%M') }}</div>
+                    </div>
+                    <div class="kitchen-order-client">{{ p.cliente_nombre }}</div>
+                    <div class="kitchen-order-footer">
+                        <div class="kitchen-order-count">
+                            <span class="kitchen-count-number">{{ p.detalles|selectattr('estado', 'equalto', 'PENDIENTE')|list|length }}</span>
+                            <span class="kitchen-count-text">items pendientes</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="kitchen-empty-modern">
+                <div class="kitchen-empty-emoji">✨</div>
+                <div class="kitchen-empty-text">Sin pedidos nuevos</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- SERVIDOS Column -->
+    <div class="kitchen-column kitchen-col-ready">
+        <div class="kitchen-col-header kitchen-header-ready">
+            <div class="kitchen-header-content">
+                <span class="kitchen-header-icon">✅</span>
+                <span class="kitchen-header-text">LISTOS</span>
+                <span class="kitchen-header-badge kitchen-badge-ready">{{ pedidos_servidos|length }}</span>
+            </div>
+        </div>
+
+        <div class="kitchen-orders-list">
+            {% for p in pedidos_servidos %}
+            <a href="{{ url_for('cocina.ver_pedido', pedido_id=p.id) }}" class="kitchen-order-link">
+                <div class="kitchen-order-modern kitchen-order-ready">
+                    <div class="kitchen-order-top">
+                        <div class="kitchen-order-id">#{{ p.id }}</div>
+                        <div class="kitchen-order-time-modern">{{ p.fecha_listo.strftime('%H:%M') if p.fecha_listo else 'N/A' }}</div>
+                    </div>
+                    <div class="kitchen-order-client">{{ p.cliente_nombre }}</div>
+                    <div class="kitchen-order-footer">
+                        <div class="kitchen-order-status-ready">
+                            <span>✅ Listo para entregar</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="kitchen-empty-modern">
+                <div class="kitchen-empty-emoji">📦</div>
+                <div class="kitchen-empty-text">Esperando entregas...</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+    var socket = io();
+    socket.on('data_update', function () {
+        location.reload();
+    });
+</script>
+{% endblock %}

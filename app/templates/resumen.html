@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Resumen de Pedido - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Resumen de Pedido</h1>
+<h3 style="color: var(--text-primary); margin-bottom: 20px;">Cliente: {{ pedido.cliente_nombre }}</h3>
+
+{% if pedido.detalles %}
+<div style="overflow-x: auto;">
+    <table class="admin-table" style="width: 100%; margin-bottom: 20px;">
+        <thead>
+            <tr>
+                <th style="text-align: left; padding: 12px;">Producto</th>
+                <th style="text-align: center; padding: 12px;">Cantidad</th>
+                <th style="text-align: right; padding: 12px;">Precio Unit.</th>
+                <th style="text-align: right; padding: 12px;">Subtotal</th>
+                <th style="text-align: center; padding: 12px;">Acción</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for key, item in grouped_items.items() %}
+            {% set det = item.detalle %}
+            {% set qty = item.cantidad %}
+            <tr style="border-bottom: 1px solid var(--color-accent-yellow);">
+                <td style="padding: 12px;">
+                    <div style="font-weight: bold; color: var(--color-accent-yellow); font-size: 1.05em;">
+                        {{ det.producto_precio.producto.nombre }}
+                        {% if det.producto_precio.tamano %}
+                        ({{ det.producto_precio.tamano.nombre }})
+                        {% endif %}
+                    </div>
+                    {% if det.opcion_sabor %}
+                    <div style="font-size: 0.9em; color: var(--text-secondary); margin-top: 3px;">
+                        {{ det.opcion_sabor }}
+                    </div>
+                    {% endif %}
+                    {% if det.ingredientes_extra %}
+                    <div style="font-size: 0.9em; color: var(--text-secondary); margin-top: 3px;">
+                        Ingredientes: {{ det.ingredientes_extra }}
+                    </div>
+                    {% endif %}
+                    {% if det.orilla_rellena %}
+                    <div style="font-size: 0.9em; color: var(--color-accent-yellow-light); margin-top: 3px;">
+                        ★ Con Orilla de Queso
+                    </div>
+                    {% endif %}
+                    {% if det.notas %}
+                    <div style="font-size: 0.85em; color: var(--color-accent-yellow); font-style: italic; margin-top: 3px;">
+                        Nota: {{ det.notas }}
+                    </div>
+                    {% endif %}
+                </td>
+                <td style="text-align: center; padding: 12px; font-weight: bold; color: var(--color-accent-yellow); font-size: 1.1em;">
+                    {{ qty }}
+                </td>
+                <td style="text-align: right; padding: 12px; color: var(--text-primary);">
+                    ${{ "%.2f"|format(det.subtotal) }}
+                </td>
+                <td style="text-align: right; padding: 12px; font-weight: bold; color: var(--color-accent-yellow); font-size: 1.1em;">
+                    ${{ "%.2f"|format(item.subtotal_total) }}
+                </td>
+                <td style="text-align: center; padding: 12px;">
+                    <a href="{{ url_for('cliente.delete_detalle', detalle_id=det.id) }}" 
+                       onclick="return confirm('¿Eliminar este item del pedido?');"
+                       style="color: var(--color-white); text-decoration: none; font-size: 0.9em; padding: 5px 10px; background: var(--color-primary); border: 2px solid var(--color-accent-yellow); border-radius: 4px; transition: all 0.3s; display: inline-block;">
+                        🗑️
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr style="border-top: 2px solid var(--color-accent-yellow);">
+                <td colspan="3" style="text-align: right; padding: 15px; font-weight: bold; font-size: 1.2em; color: var(--color-accent-yellow);">
+                    Total:
+                </td>
+                <td colspan="2" style="text-align: right; padding: 15px; font-weight: bold; font-size: 1.3em; color: var(--color-accent-yellow);">
+                    ${{ "%.2f"|format(pedido.total_calculado) }}
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+{% else %}
+<div class="empty-cart">
+    <div class="empty-cart-icon">🛒</div>
+    <div class="empty-cart-message">Tu pedido está vacío</div>
+    <div class="empty-cart-action">
+        <a href="{{ url_for('cliente.select_size') }}" style="text-decoration: none;">
+            <button>Agregar Productos</button>
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% if pedido.detalles %}
+<div class="total-price" style="margin-top: 30px;">
+    Total Estimado: ${{ "%.2f"|format(pedido.total_calculado) }}
+</div>
+{% endif %}
+
+<form action="{{ url_for('cliente.confirm_batch') }}" method="POST">
+    <button type="submit">Enviar a Cocina / Confirmar</button>
+</form>
+
+<a href="{{ url_for('cliente.select_size') }}" style="text-decoration: none;">
+    <button class="add-more-btn">Agregar más cosas</button>
+</a>
+{% endblock %}

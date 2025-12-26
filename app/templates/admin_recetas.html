@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Admin - Recetas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/henries.css') }}">
+    <style>
+        .receta-container {
+            display: flex;
+            gap: 20px;
+            text-align: left;
+        }
+
+        .column {
+            flex: 1;
+            background: rgba(93, 64, 55, 0.4);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            border: 1px solid #5d4037;
+        }
+
+        .column h2 {
+            margin-top: 0;
+            color: #ffccbc;
+            border-bottom: 2px solid #5d4037;
+            padding-bottom: 10px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            padding: 10px;
+            border-bottom: 1px solid #5d4037;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #d7ccc8;
+        }
+
+        li:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        a {
+            text-decoration: none;
+            color: #ffab91;
+        }
+
+        .selected-item {
+            background: rgba(255, 87, 34, 0.2);
+            font-weight: bold;
+            border-left: 4px solid #ff5722;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        <h1>Gestor de Recetas</h1>
+        <div class="admin-nav">
+            <a href="{{ url_for('admin.dashboard') }}">Volver al Dashboard</a>
+        </div>
+
+        <div class="receta-container">
+            <!-- List of Products -->
+            <div class="column">
+                <h2>1. Selecciona Producto</h2>
+                <ul>
+                    {% for p in productos %}
+                    <li class="{{ 'selected-item' if selected_producto and selected_producto.id == p.id else '' }}">
+                        <a href="{{ url_for('admin.gestion_recetas', producto_id=p.id) }}"
+                            style="display:block; width:100%;">{{ p.nombre }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Recipe Editor -->
+            <div class="column">
+                {% if selected_producto %}
+                <h2>Receta para: {{ selected_producto.nombre }}</h2>
+                <p>Ingredientes necesarios para preparar este producto:</p>
+
+                <!-- Existing Ingredients -->
+                <ul style="margin-bottom: 20px;">
+                    {% for r in recetas %}
+                    <li>
+                        <span>
+                            <strong style="color: #69f0ae;">{{ r.cantidad_necesaria }}</strong>
+                            {{ r.insumo.medida }} de
+                            <strong>{{ r.insumo.nombre }}</strong>
+                            <small style="color: #bdbdbd;">({{ r.insumo.categoria }})</small>
+                        </span>
+                        <a href="{{ url_for('admin.delete_receta', receta_id=r.id) }}">
+                            <button class="button-delete" style="width: 30px; height: 30px;">
+                                <svg class="svgIcon" viewBox="0 0 448 512" style="width: 10px;">
+                                    <path
+                                        d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z">
+                                    </path>
+                                </svg>
+                            </button>
+                        </a>
+                    </li>
+                    {% else %}
+                    <p style="color: #9e9e9e; font-style: italic;">No tiene ingredientes asignados.</p>
+                    {% endfor %}
+                </ul>
+
+                <hr style="border-color: #5d4037; opacity: 0.5;">
+
+                <!-- Add New Ingredient -->
+                <h3>Agregar Ingrediente</h3>
+                <form action="{{ url_for('admin.add_receta') }}" method="POST"
+                    style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <input type="hidden" name="producto_id" value="{{ selected_producto.id }}">
+
+                    <select name="insumo_id" required style="padding: 10px; width: 50%; margin:0;">
+                        <option value="" disabled selected>Selecciona Insumo...</option>
+                        {% for i in insumos %}
+                        <option value="{{ i.id }}">{{ i.nombre }} ({{ i.medida }})</option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="number" step="0.01" name="cantidad" placeholder="Cant." required
+                        style="width: 20%; padding: 10px; margin:0;">
+
+                    <button type="submit" class="admin-btn-action admin-btn-accept"
+                        style="border:none; padding: 12px 20px;">Agregar</button>
+                </form>
+                {% else %}
+                <p style="color: #ffab91;">Selecciona un producto de la izquierda para ver su receta.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

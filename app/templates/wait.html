@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Estado de Pedido - Henrie's Pizza{% endblock %}
+
+{% block container_style %}max-width: 800px;{% endblock %}
+
+{% block content %}
+<div style="text-align: center; margin-bottom: 30px;">
+    <h1 style="color: var(--color-accent-yellow);">Estado de tu Pedido</h1>
+    <p style="font-size: 1.2rem; color: var(--text-primary); margin-bottom: 10px;">
+        Pedido #{{ pedido.id }} - {{ pedido.cliente_nombre }}
+    </p>
+    <div style="display: inline-block; padding: 10px 20px; border-radius: 20px; margin-top: 10px;
+        {% if pedido.estado == 'EN_PROCESO' %}
+        background: rgba(255, 193, 7, 0.2); border: 2px solid var(--color-accent-yellow); color: var(--color-accent-yellow);
+        {% elif pedido.estado == 'SERVIDA' %}
+        background: rgba(76, 175, 80, 0.2); border: 2px solid var(--status-success); color: var(--status-success);
+        {% else %}
+        background: rgba(211, 47, 47, 0.2); border: 2px solid var(--color-primary); color: var(--color-primary);
+        {% endif %}">
+        <strong>
+            {% if pedido.estado == 'EN_PROCESO' %}
+                🔥 En Cocina
+            {% elif pedido.estado == 'SERVIDA' %}
+                ✅ Listo para Recoger
+            {% else %}
+                {{ pedido.estado }}
+            {% endif %}
+        </strong>
+    </div>
+</div>
+
+<!-- Resumen del Pedido -->
+<div style="background: rgba(211, 47, 47, 0.2); border: 2px solid var(--color-accent-yellow); border-radius: 12px; padding: 20px; margin-bottom: 30px;">
+    <h3 style="color: var(--color-accent-yellow); margin-bottom: 15px; text-align: center;">Tu Pedido</h3>
+    {% if pedido.detalles %}
+    <ul style="list-style: none; padding: 0; text-align: left;">
+        {% for key, item in grouped_items.items() %}
+        {% set det = item.detalle %}
+        {% set qty = item.cantidad %}
+        <li style="background: linear-gradient(135deg, rgba(211, 47, 47, 0.3), rgba(211, 47, 47, 0.15)); margin-bottom: 15px; padding: 20px; border-radius: 12px; border: 2px solid var(--color-accent-yellow); box-shadow: var(--shadow-md);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div style="flex: 1;">
+                    <div style="font-weight: bold; font-size: 1.2em; color: var(--color-accent-yellow); margin-bottom: 10px; border-bottom: 2px solid var(--color-accent-yellow); padding-bottom: 5px;">
+                        {{ qty }}x {{ det.producto_precio.producto.nombre }}
+                        {% if det.producto_precio.tamano %}
+                        <span style="color: var(--text-primary); font-size: 0.9em; font-weight: normal;">({{ det.producto_precio.tamano.nombre }})</span>
+                        {% endif %}
+                    </div>
+                    {% if det.opcion_sabor %}
+                    <div style="color: var(--color-accent-yellow); font-size: 1em; margin-top: 8px; padding: 6px; background: rgba(255, 193, 7, 0.2); border-radius: 6px; border-left: 3px solid var(--color-accent-yellow); font-weight: bold;">
+                        🍯 {{ det.opcion_sabor }}
+                    </div>
+                    {% endif %}
+                    {% if det.ingredientes_extra %}
+                    <div style="color: var(--color-accent-yellow-light); font-size: 0.95em; margin-top: 8px; padding: 6px; background: rgba(255, 193, 7, 0.15); border-radius: 6px;">
+                        🧀 Ingredientes: {{ det.ingredientes_extra }}
+                    </div>
+                    {% endif %}
+                    {% if det.orilla_rellena %}
+                    <div style="color: var(--color-accent-yellow); font-weight: bold; font-size: 1em; margin-top: 8px; padding: 6px; background: rgba(255, 193, 7, 0.2); border-radius: 6px;">
+                        ⭐ Con Orilla de Queso
+                    </div>
+                    {% endif %}
+                    {% if det.notas %}
+                    <div style="color: var(--text-primary); font-style: italic; font-size: 0.9em; margin-top: 8px; padding: 8px; background: rgba(255, 193, 7, 0.1); border-radius: 6px; border-left: 3px solid var(--color-accent-yellow);">
+                        📝 Nota: {{ det.notas }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div style="font-weight: bold; color: var(--color-accent-yellow); font-size: 1.3em; margin-left: 20px; text-align: right;">
+                    ${{ "%.2f"|format(det.subtotal * qty) }}
+                </div>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--color-accent-yellow);">
+        <div style="font-size: 1.5em; font-weight: bold; color: var(--color-accent-yellow);">
+            Total: ${{ pedido.total_calculado }}
+        </div>
+    </div>
+    {% else %}
+    <p style="text-align: center; color: var(--text-secondary);">No hay items en el pedido</p>
+    {% endif %}
+</div>
+
+<!-- Acciones -->
+<div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+    <a href="{{ url_for('cliente.select_size') }}" class="henrie-btn henrie-btn-primary" style="text-decoration: none;">
+        <span>➕ Agregar Más</span>
+    </a>
+    
+    {% if pedido.estado == 'SERVIDA' or pedido.estado == 'EN_PROCESO' %}
+    <a href="{{ url_for('cliente.cerrar_cuenta', pedido_id=pedido.id) }}" class="henrie-btn henrie-btn-primary" style="text-decoration: none;">
+        <span>💳 Cerrar Cuenta</span>
+    </a>
+    {% endif %}
+</div>
+
+<!-- Menú Rápido -->
+<div style="background: rgba(26, 0, 0, 0.5); border: 2px solid var(--color-accent-yellow); border-radius: 12px; padding: 20px; margin-top: 30px;">
+    <h3 style="color: var(--color-accent-yellow); margin-bottom: 15px; text-align: center;">Menú Rápido</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+        {% for categoria in categorias %}
+        <a href="{{ url_for('cliente.show_category', id=categoria.id) }}" 
+           style="display: block; padding: 15px; background: rgba(211, 47, 47, 0.3); border: 2px solid var(--color-accent-yellow); 
+                  border-radius: 8px; text-align: center; text-decoration: none; color: var(--color-accent-yellow); 
+                  font-weight: bold; transition: all 0.3s;">
+            {{ categoria.nombre }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+
+<div style="text-align: center; margin-top: 30px;">
+    <a href="{{ url_for('cliente.index') }}" style="text-decoration: none; color: var(--text-secondary);">
+        Volver al Inicio
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+    var socket = io();
+    
+    // Auto-refresh cuando hay actualizaciones
+    socket.on('data_update', function () {
+        location.reload();
+    });
+    
+    // Auto-refresh cada 10 segundos para verificar estado
+    setInterval(function() {
+        location.reload();
+    }, 10000);
+</script>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle Pedido #{{ pedido.id }} - Cocina{% endblock %}
+
+{% block container_style %}max-width: 1000px; width: 95%;{% endblock %}
+
+{% block content %}
+<div class="kitchen-detail-header" style="width: 100%; max-width: 1000px; margin: 0 auto 30px auto;">
+    <div class="kitchen-detail-title-section">
+        <h1 class="kitchen-detail-title">Pedido #{{ pedido.id }}</h1>
+        <p class="kitchen-detail-client">{{ pedido.cliente_nombre }}</p>
+    </div>
+    
+    <div class="kitchen-detail-status-badge kitchen-status-{{ pedido.estado|lower }}">
+        {% if pedido.estado == 'EN_PROCESO' %}
+            <span class="kitchen-status-icon">🔥</span>
+            <span>En Cocina</span>
+        {% elif pedido.estado == 'SERVIDA' %}
+            <span class="kitchen-status-icon">✅</span>
+            <span>Listo para Recoger</span>
+        {% elif pedido.estado == 'PENDIENTE' %}
+            <span class="kitchen-status-icon">🆕</span>
+            <span>Nuevo Pedido</span>
+        {% else %}
+            <span>{{ pedido.estado }}</span>
+        {% endif %}
+    </div>
+    
+    <div class="kitchen-detail-meta">
+        <span class="kitchen-meta-item">
+            <span class="kitchen-meta-icon">📅</span>
+            Creado: {{ pedido.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}
+        </span>
+        {% if pedido.fecha_listo %}
+        <span class="kitchen-meta-item">
+            <span class="kitchen-meta-icon">⏰</span>
+            Listo: {{ pedido.fecha_listo.strftime('%H:%M') }}
+        </span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Resumen del Pedido -->
+<div class="kitchen-detail-content">
+    <h3 class="kitchen-detail-section-title">Detalle del Pedido</h3>
+    
+    {% if pedido.detalles %}
+    <div class="kitchen-items-list">
+        {% for key, item in grouped_items.items() %}
+        {% set det = item.detalle %}
+        {% set qty = item.cantidad %}
+        <div class="kitchen-item-card kitchen-item-{{ det.estado|lower }}">
+            <div class="kitchen-item-header">
+                <div class="kitchen-item-title">
+                    <span class="kitchen-item-quantity">{{ qty }}x</span>
+                    <span class="kitchen-item-name">{{ det.producto_precio.producto.nombre }}</span>
+                    {% if det.producto_precio.tamano %}
+                    <span class="kitchen-item-size">({{ det.producto_precio.tamano.nombre }})</span>
+                    {% endif %}
+                </div>
+                <div class="kitchen-item-price">
+                    ${{ "%.2f"|format(det.subtotal * qty) }}
+                </div>
+            </div>
+            
+            <div class="kitchen-item-status-row">
+                <div class="kitchen-item-status kitchen-status-{{ det.estado|lower }}-badge">
+                    {% if det.estado == 'PENDIENTE' %}
+                        🆕 PENDIENTE
+                    {% elif det.estado == 'LISTO' %}
+                        ✅ LISTO
+                    {% else %}
+                        {{ det.estado }}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="kitchen-item-details">
+                {% if det.opcion_sabor %}
+                <div class="kitchen-item-option kitchen-option-flavor">
+                    <span class="kitchen-option-icon">🍯</span>
+                    <span>{{ det.opcion_sabor }}</span>
+                </div>
+                {% endif %}
+                
+                {% if det.ingredientes_extra %}
+                <div class="kitchen-item-option kitchen-option-ingredients">
+                    <span class="kitchen-option-icon">🧀</span>
+                    <span>Ingredientes: {{ det.ingredientes_extra }}</span>
+                </div>
+                {% endif %}
+                
+                {% if det.orilla_rellena %}
+                <div class="kitchen-item-option kitchen-option-crust">
+                    <span class="kitchen-option-icon">⭐</span>
+                    <span>Con Orilla de Queso</span>
+                </div>
+                {% endif %}
+                
+                {% if det.notas %}
+                <div class="kitchen-item-note">
+                    <span class="kitchen-note-icon">📝</span>
+                    <span>{{ det.notas }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="kitchen-total-section">
+        <div class="kitchen-total-label">Total del Pedido</div>
+        <div class="kitchen-total-amount">${{ "%.2f"|format(pedido.total_calculado) }}</div>
+    </div>
+    {% else %}
+    <div class="kitchen-empty-state">
+        <p>No hay items en el pedido</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Acciones -->
+<div class="kitchen-detail-actions" style="width: 100%; max-width: 1000px; margin: 0 auto;">
+    {% if pedido.estado != 'SERVIDA' %}
+    <a href="{{ url_for('cocina.servir', pedido_id=pedido.id) }}" class="kitchen-action-btn kitchen-btn-ready">
+        <span class="kitchen-btn-icon">✅</span>
+        <span>Marcar como Listo</span>
+    </a>
+    {% endif %}
+    
+    <a href="{{ url_for('cocina.dashboard') }}" class="kitchen-action-btn kitchen-btn-back">
+        <span class="kitchen-btn-icon">🔙</span>
+        <span>Volver a Cocina</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+    var socket = io();
+    
+    // Auto-refresh cuando hay actualizaciones
+    socket.on('data_update', function () {
+        location.reload();
+    });
+    
+    // Auto-refresh cada 10 segundos para verificar estado
+    setInterval(function() {
+        location.reload();
+    }, 10000);
+</script>
+{% endblock %}

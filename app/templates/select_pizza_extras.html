@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Extras - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Personaliza tu Pizza: {{ tamano.nombre }}</h1>
+{% if es_segunda_pizza_2x1 %}
+<p style="color: var(--text-secondary); margin-bottom: 20px;">
+    Personaliza la <strong>segunda pizza</strong> de tu promoción 2x1. Puedes agregar orilla de queso por un costo adicional.
+</p>
+{% else %}
+<p style="color: var(--text-secondary); margin-bottom: 20px;">Puedes agregar orilla de queso por un costo adicional.</p>
+{% endif %}
+
+<form action="{{ url_for('cliente.save_pizza_extras') }}" method="POST">
+    <div class="checkbox-group">
+        <input type="checkbox" id="orilla" name="orilla_rellena">
+        <label for="orilla">
+            <strong>Agregar Orilla de Queso</strong> (+${{ orilla_price }})
+            <br>
+            <small style="color: var(--text-secondary); font-weight: normal;">Deliciosa orilla rellena de queso derretido</small>
+        </label>
+    </div>
+
+    {% if not es_segunda_pizza_2x1 and usar_2x1 %}
+    <button type="submit">Siguiente: Segunda Pizza (2x1)</button>
+    {% elif es_segunda_pizza_2x1 %}
+    <button type="submit">Completar Promoción 2x1</button>
+    {% else %}
+    <button type="submit">Siguiente: Complementos</button>
+    {% endif %}
+</form>
+{% endblock %}

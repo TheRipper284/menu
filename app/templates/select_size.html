@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Seleccionar Tamaño - Henrie's Pizza{% endblock %}
+
+{% block content %}
+<h1>Seleccione el Tamaño</h1>
+<form action="{{ url_for('cliente.save_size') }}" method="POST">
+    {% for tamano in tamanos %}
+    <div class="radio-group">
+        <input type="radio" name="tamano_id" value="{{ tamano.id }}" id="sz{{tamano.id}}" required>
+        <label for="sz{{tamano.id}}" style="flex: 1;">
+            <div>
+                <strong>{{ tamano.nombre }} - {{ tamano.descripcion }}</strong>
+                {% if tamano.centimetros and tamano.rebanadas %}
+                <br>
+                <small>({{ tamano.centimetros }} cm, {{ tamano.rebanadas }} rebanadas)</small>
+                {% endif %}
+            </div>
+        </label>
+    </div>
+    {% endfor %}
+
+    <button type="submit">Siguiente</button>
+</form>
+{% endblock %}

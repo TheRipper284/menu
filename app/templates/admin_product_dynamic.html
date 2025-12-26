@@ -1,0 +1,190 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Nuevo Producto - Admin{% endblock %}
+
+{% block head %}
+<style>
+    .form-group {
+        margin-bottom: 20px;
+        text-align: left;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #ffab91;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+        width: 100%;
+        padding: 12px;
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid #5d4037;
+        border-radius: 8px;
+        font-size: 16px;
+        color: #d7ccc8;
+        box-sizing: border-box;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+        border-color: #ff5722;
+        outline: none;
+        box-shadow: 0 0 5px rgba(255, 87, 34, 0.5);
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    /* Pizza Section */
+    #pizzaPriceSection {
+        background: rgba(93, 64, 55, 0.3);
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #5d4037;
+        margin-top: 20px;
+    }
+
+    .price-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+    }
+
+    .price-item label {
+        font-size: 0.9em;
+        margin-bottom: 4px;
+        color: #d7ccc8;
+    }
+
+    .btn-group {
+        margin-top: 30px;
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+    }
+
+    .animate-fade {
+        animation: fadeIn 0.5s;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block header_title %}Nuevo Producto{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+    <form action="{{ url_for('admin.create_producto_dynamic') }}" method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="nombre">Nombre del Producto</label>
+            <input type="text" id="nombre" name="nombre" required placeholder="Ej. Pepperoni Especial">
+        </div>
+
+        <div class="form-group">
+            <label for="imagen">Imagen (Opcional)</label>
+            <input type="file" id="imagen" name="imagen" accept="image/*" style="border:none; padding-left:0;">
+        </div>
+
+        <div class="form-group">
+            <label for="descripcion">Descripción</label>
+            <textarea id="descripcion" name="descripcion" rows="3" placeholder="Ingredientes, detalles..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="categoriaSelect">Categoría</label>
+            <select name="categoria_id" id="categoriaSelect" required onchange="toggleSections()">
+                <option value="" style="background:#3e2723;">-- Seleccionar Categoría --</option>
+                {% for c in categorias %}
+                <option value="{{ c.id }}" data-name="{{ c.nombre }}" style="background:#3e2723;">{{ c.nombre }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Single Price Section -->
+        <div id="singlePriceSection" class="hidden animate-fade">
+            <div id="mlField" class="form-group hidden">
+                <label>Volumen (ml)</label>
+                <input type="number" name="ml" placeholder="Ej. 600">
+            </div>
+            <div id="gramField" class="form-group hidden">
+                <label>Peso (gramos)</label>
+                <input type="number" name="grams" placeholder="Ej. 250">
+            </div>
+            <div class="form-group">
+                <label>Precio Unitario ($)</label>
+                <input type="number" step="0.5" name="precio_standar" placeholder="0.00">
+            </div>
+        </div>
+
+        <!-- Pizza Prices Section -->
+        <div id="pizzaPriceSection" class="hidden animate-fade">
+            <h3 style="margin-top: 0; color: #ffab91;">Precios por Tamaño</h3>
+            <div class="price-grid">
+                {% for t in tamanos %}
+                <div class="price-item">
+                    <label>{{ t.nombre }}</label>
+                    <input type="number" step="0.5" name="precio_{{ t.id }}" placeholder="$">
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <a href="{{ url_for('admin.list_productos') }}">
+                <button type="button" class="admin-btn-action"
+                    style="background: #5d4037; padding: 12px 24px; font-size: 16px;">Cancelar</button>
+            </a>
+            <button type="submit" class="admin-btn-action admin-btn-accept"
+                style="padding: 12px 24px; font-size: 16px;">Guardar Producto</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleSections() {
+        const select = document.getElementById('categoriaSelect');
+        const selectedOption = select.options[select.selectedIndex];
+        const categoryName = selectedOption.getAttribute('data-name');
+
+        const singleSection = document.getElementById('singlePriceSection');
+        const pizzaSection = document.getElementById('pizzaPriceSection');
+        const mlField = document.getElementById('mlField');
+        const gramField = document.getElementById('gramField');
+
+        singleSection.classList.add('hidden');
+        pizzaSection.classList.add('hidden');
+        mlField.classList.add('hidden');
+        gramField.classList.add('hidden');
+
+        if (categoryName && categoryName.toLowerCase() === 'pizza') {
+            pizzaSection.classList.remove('hidden');
+        } else if (categoryName) {
+            singleSection.classList.remove('hidden');
+            if (categoryName.toLowerCase() === 'bebida') {
+                mlField.classList.remove('hidden');
+            } else if (categoryName.toLowerCase() === 'complemento') {
+                gramField.classList.remove('hidden');
+            }
+        }
+    }
+</script>
+{% endblock %}
